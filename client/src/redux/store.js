@@ -3,7 +3,7 @@ import userReducer from './user/userSlice'
 import postReducer from "./post/postSlice";
 import dashboardReducer from "./dashboard/dashboardSlice";
 import persistReducer from "redux-persist/es/persistReducer";
-import storage from "redux-persist/lib/storage";
+import storage from "redux-persist/es/storage";
 import { persistStore } from "redux-persist";
 
 
@@ -18,7 +18,9 @@ const rootReducer = combineReducers({
 const persistConfig = {
     key: 'root',
     storage,
-    version:1
+    whitelist: ['user'],
+    migrate: async state => state ? { user: state._persist?.version === 2 ? state.user : undefined } : undefined,
+    version:2
 }
 
 const persistedReducer = persistReducer(persistConfig,rootReducer)

@@ -1,9 +1,11 @@
+import { lazy, Suspense, useEffect } from "react"
 import { BrowserRouter,Routes,Route } from "react-router-dom"
 import Home from "./pages/Home"
 import About from "./pages/About"
-import Signin from "./pages/Signin"
-import Signup from "./pages/Signup"
-import Dashboard from "./pages/Dashboard"
+const Signin = lazy(() => import("./pages/Signin"))
+const PasswordRecovery = lazy(() => import('./pages/PasswordRecovery'))
+const Signup = lazy(() => import("./pages/Signup"))
+const Dashboard = lazy(() => import("./pages/Dashboard"))
 import Projects from "./pages/Projects"
 import Header from "./components/Navbar"
 import { ThemeProvider } from "./components/themeprovider"
@@ -11,36 +13,51 @@ import { Toaster } from "react-hot-toast"
 import Footer from "./components/Footer"
 import PrivateRoute from "./components/PrivateRoute"
 import AdminPrivateRoute from "./components/AdminPrivateRoute"
-import CreatePost from "./pages/CreatePost"
-import UpdatePost from "./pages/UpdatePost"
+const CreatePost = lazy(() => import("./pages/CreatePost"))
+const UpdatePost = lazy(() => import("./pages/UpdatePost"))
 import PostPage from "./pages/PostPage"
 import ScrollTop from "./components/Scrolltotop"
 import Search from "./pages/Search"
-import { useEffect } from "react"
-import { GlobalDebug } from "./lib/remove-consoles"
 import ErrorPage from "./components/ErrorPage"
 import RouteBlock from "./components/RouteBlock"
-import { useSelector } from "react-redux"
 
+
+import { useDispatch, useSelector } from 'react-redux';
+import { updateSuccess, signOutSuccess } from './redux/user/userSlice';
 
 function App() {
+  const dispatch = useDispatch();
+  const id = useSelector(state => state.user.currentUser?._id);
   useEffect(() => {
-    ( import.meta.env.NODE_ENV === "production" ||
-    import.meta.env.REACT_APP_ENV === "STAGING") &&
-      GlobalDebug(false);
-  }, []);
-  const { currentUser } = useSelector((state) => state.user);
+    if (!id) return;
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const res = await fetch('/api/user/me', {signal:controller.signal});
+        if (!controller.signal.aborted && [401,404].includes(res.status)) dispatch(signOutSuccess());
+        else if (res.ok) {
+          const account = await res.json();
+          if (!controller.signal.aborted && account._id === id) dispatch(updateSuccess(account));
+        }
+      } catch { /* Preserve the current screen during temporary connection failures. */ }
+    }
+    refresh();
+    window.addEventListener('focus',refresh);
+    return () => { controller.abort(); window.removeEventListener('focus',refresh); };
+  },[id,dispatch]);
 
   return (
     <ThemeProvider>
     <BrowserRouter>
       <ScrollTop />
     <Header />
+    <Suspense fallback={<main id="main-content" tabIndex={-1} className="utility-page" role="status">Loading…</main>}>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<About />} />
       <Route element={<RouteBlock />}>
       <Route path="/sign-in" element={<Signin />} />
+      <Route path="/reset-password" element={<PasswordRecovery />} />
       <Route path="/sign-up" element={<Signup />} />
       </Route>
       <Route path="/search" element={<Search />} />
@@ -57,9 +74,10 @@ function App() {
       <Route path="/posts/:postSlug" element={<PostPage />} />
       <Route path="*" element={<ErrorPage />} />
     </Routes>
+    </Suspense>
     <Footer />
     </BrowserRouter>
-    <Toaster />
+    <Toaster toastOptions={{ style: { background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--rule)" } }} />
 
     </ThemeProvider>
   )

@@ -1,125 +1,151 @@
-import Calltoaction from "@/components/Calltoaction";
-import CommentSection from "@/components/CommentSection";
-import PostCard from "@/components/PostCard";
-import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import T from 'prop-types';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import ArticleCover from '@/components/ArticleCover';
+import ArticleBody from '@/components/ArticleBody';
+import CommentSection from '@/components/CommentSection';
+import PostCard from '@/components/PostCard';
+import { useReadership } from '@/lib/useReadership';
+import ReaderHeading from '@/components/ReaderHeading';
+import { articlePath, articleText } from '@/lib/article';
 
-const PostPage = () => {
-  const { postSlug } = useParams();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [post, setPost] = useState(null);
-  const [recentPost,setRecentPost]=useState(null)
+const initialCanonical = document.querySelector('link[rel="canonical"]')?.href;
+const initialTitle = document.title;
+const seed = document.getElementById('initial-article');
+let bootArticle = seed && { ...JSON.parse(seed.textContent), content: document.querySelector('#root .post-content')?.innerHTML || '' };
+
+function useArticleMetadata(post) {
+  useEffect(() => {
+    if (!post) return;
+    const url = new URL(articlePath(post.slug), initialCanonical || location.origin).href;
+    const description = post.description || articleText(post.content).slice(0, 180);
+    const existing = document.querySelectorAll('[data-publication-head], meta[name="description"]');
+    existing.forEach(node => node.remove());
+    const nodes = [];
+    function add(tag, attributes, text) {
+      const node = document.createElement(tag);
+      node.dataset.publicationHead = '';
+      Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+      if (text) node.textContent = text;
+      document.head.append(node);
+      nodes.push(node);
+    }
+    document.title = post.title + ' | Scribeway';
+    add('link', { rel: 'canonical', href: url });
+    add('meta', { name: 'description', content: description });
+    add('meta', { name: 'twitter:card', content: 'summary_large_image' });
+    const openGraph = { type: 'article', url, title: post.title, description, image: post.image };
+    for (const [key, value] of Object.entries(openGraph)) {
+      if (value) add('meta', { property: 'og:' + key, content: value });
+    }
+    add('script', { type: 'application/ld+json' }, JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title,
+      mainEntityOfPage: url, image: post.image, datePublished: post.publishedAt || post.createdAt,
+      dateModified: post.updatedAt, author: {
+        '@type': post.byline ? 'Person' : 'Organization', name: post.byline || 'Scribeway',
+      },
+    }));
+    return () => {
+      nodes.forEach(node => node.remove());
+      document.title = initialTitle.includes(' | Scribeway') ? 'Scribeway' : initialTitle;
+    };
+  }, [post]);
+}
+
+function ArticleReader({ slug }) {
+  const [initial] = useState(() => bootArticle?.slug === slug ? bootArticle : null);
+  const [post, setPost] = useState(initial);
+  const [state, setState] = useState(initial ? 'ready' : 'loading');
+  const [related, setRelated] = useState([]);
+  const [attempt, setAttempt] = useState(0);
+  useArticleMetadata(post);
+  useReadership(post);
 
   useEffect(() => {
-    const fetchPost = async () => {
+    bootArticle = null;
+    if (initial && !attempt) return;
+    const controller = new AbortController();
+    async function load() {
       try {
-        setLoading(true);
-
-        const res = await fetch(`/api/post/getposts?slug=${postSlug}`);
-        const data = await res.json();
-        if (!res.ok) {
-          setError(true);
-          setLoading(false);
-          return;
-        }
-        if (res.ok) {
-          setPost(data.posts[0]);
-          setLoading(false);
-          setError(false);
-        }
-      } catch (error) {
-        setError(true);
-        setLoading(false);
+        const response = await fetch('/api/post/getposts?slug=' + encodeURIComponent(slug), { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const { posts } = await response.json();
+        if (controller.signal.aborted) return;
+        setPost(posts[0] || null);
+        setState(posts.length ? 'ready' : 'missing');
+      } catch {
+        if (!controller.signal.aborted) setState('error');
       }
-    };
-
-    fetchPost();
-  }, [postSlug]);
-  
-  useEffect(()=>{
-    try {
-      const fetchRecentPost= async ()=>{
-        const res = await fetch(`/api/post/getposts?limit=3`)
-        const data = await res.json()
-        if(res.ok){
-          setRecentPost(data.posts)
-        }
-
-      }
-      fetchRecentPost()
-      
-    } catch (error) {
-      console.log(error);
     }
-  },[])
+    load();
+    return () => controller.abort();
+  }, [slug, attempt, initial]);
 
-  if (loading)
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-16 h-16 border-8 border-dashed rounded-full animate-spin border-blue-600"></div>
-      </div>
-    );
-  return <main className="p-3 flex flex-col max-w-6xl mx-auto min-h-screen">
-    <h1 className="text-3xl mt-10 p-3 text-center font-serif max-w-2xl mx-auto lg:text-4xl">{post && post.title}</h1>
-    <Link to={`/search?category=${post && post.category}`} className="self-center mt-5" >
-    <button className="text-gray-700 dark:text-gray-50">
-        {post && post.category}
-    </button>
-    </Link>
-    <img src={post && post.image} alt={post && post.title} className="mt-10 p-3 max-h-[600px] w-full object-cover" />
-    <div className="flex justify-between p-3 border-b border-slate-500 mx-auto w-full max-w-2xl text-xs">
-        <span>{post && new Date(post.createdAt).toLocaleDateString()}</span>
-        <span className="bold">{post && (post.content.length / 1000).toFixed(0)} mins read</span>
-    </div>
-    <div
-        className='p-3 max-w-2xl mx-auto w-screen overflow-hidden post-content'
-        // dangerouslySetInnerHTML={{ __html: post && post.content }}
-      >
-                {post && renderContent(post.content)}
+  useEffect(() => {
+    if (!post) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const query = new URLSearchParams({ limit: '4' });
+        if (post.category && post.category !== 'uncategorized') query.set('category', post.category);
+        const getStories = async () => {
+          const response = await fetch('/api/post/cards?' + query, { signal: controller.signal });
+          if (!response.ok) throw Error('Recommendations unavailable');
+          const { posts } = await response.json();
+          return posts.filter(story => story.slug !== slug);
+        };
+        const sameSection = await getStories();
+        if (sameSection.length < 3 && query.has('category')) {
+          query.delete('category');
+          const recent = await getStories();
+          const seen = new Set(sameSection.map(story => story.slug));
+          sameSection.push(...recent.filter(story => !seen.has(story.slug)));
+        }
+        if (!controller.signal.aborted) setRelated(sameSection.slice(0, 3));
+      } catch {
+        // Recommendations are optional. The article remains readable if the request fails.
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [post, slug]);
 
-      </div>
-    {/* <div className="max-w-4xl mx-auto w-full">
-        <Calltoaction />
-    </div> */}
-    <CommentSection postId={post._id} />
-    <div className="flex flex-col justify-center items-center mb-5">
-      <h1 className="text-xl mt-5">Recent Articles</h1>
-      <div className="flex gap-6 mt-6 flex-col md:flex-row lg:flex-row">
-        { recentPost && (recentPost.map((post)=>(
-          <PostCard key={post._id} post={post} />
-        )))}
-      </div>
-    </div>
+  if (state === 'loading') return <main id="main-content" tabIndex={-1} className="utility-page"><p className="notice" role="status">Loading article…</p></main>;
+  if (!post) return <main id="main-content" tabIndex={-1} className="utility-page">
+    <h1>{state === 'error' ? 'Could not load this article' : 'Article unavailable'}</h1>
+    {state === 'error' && <button className="solid-action" onClick={() => { setState('loading'); setAttempt(n => n + 1); }}>Try again</button>}
+    <Link className="story-link" to="/search">Browse stories</Link>
   </main>;
-};
 
-const renderContent = (htmlContent) => {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(htmlContent, 'text/html');
-  const elements = doc.body.childNodes;
+  return (
+    <main id="main-content" tabIndex={-1} className="reader-page">
+      <article>
+        <ReaderHeading post={post} />
+        <ArticleCover post={post} priority className="reader-cover" />
+        {post.imageCredit && <p className="cover-credit">{post.imageCredit}</p>}
+        <ArticleBody html={post.content} />
+        {post.tags?.length > 0 && <nav className="reading-column filter-list" aria-label="Article tags">{post.tags.map(tag=><Link key={tag} className="filter-chip" to={'/search?tag='+encodeURIComponent(tag)}>{tag}</Link>)}</nav>}
+      </article>
+      <nav className="reading-column next-article" aria-labelledby="next-article-heading">
+        <h2 id="next-article-heading">Read next</h2>
+        {related.length > 0 ? (
+          <div data-related-id={related[0]._id}>
+            <Link className="story-link" to={articlePath(related[0].slug)}>{related[0].title} <span aria-hidden="true">→</span></Link>
+          </div>
+        ) : <Link className="story-link" to="/search">Browse stories</Link>}
+      </nav>
+      {related.length > 1 && <section className="story-section" aria-labelledby="related-heading">
+        <div className="section-heading"><h2 id="related-heading">More stories</h2></div>
+        <div className="results-grid">{related.slice(1).map(story => <div key={story._id} data-related-id={story._id}><PostCard post={story} /></div>)}</div>
+      </section>}
+      <CommentSection postId={post._id} />
+    </main>
+  );
+}
 
-  return Array.from(elements).map((element, index) => {
-    if (element.nodeName === 'PRE' && element.firstChild.nodeName === 'CODE') {
-      return (
-        <div className="terminal-wrapper" key={index}>
-          <SyntaxHighlighter language="css" style={terminalStyle}>
-            {element.firstChild.textContent}
-          </SyntaxHighlighter>
-        </div>
-      );
-    } else if (element.nodeName === 'IMG') {
-      return (
-        <img key={index} src={element.src} alt={element.alt} />
-      );
-    } else {
-      return (
-        <div key={index} dangerouslySetInnerHTML={{ __html: element.outerHTML }} />
-      );
-    }
-  });
-};
+export default function PostPage() {
+  const { postSlug } = useParams();
+  return <ArticleReader key={postSlug} slug={postSlug} />;
+}
 
-
-export default PostPage;
+ArticleReader.propTypes = { slug:T.string.isRequired };

@@ -1,3 +1,4 @@
+import T from 'prop-types';
 "use client"
 
 import * as React from "react"
@@ -120,3 +121,17 @@ export {
   SelectScrollUpButton,
   SelectScrollDownButton,
 }
+
+SelectTrigger.propTypes = { className: T.string, children: T.node };
+
+SelectScrollUpButton.propTypes = { className: T.string };
+
+SelectScrollDownButton.propTypes = { className: T.string };
+
+SelectContent.propTypes = { className: T.string, children: T.node, position: T.string };
+
+SelectLabel.propTypes = { className: T.string };
+
+SelectItem.propTypes = { className: T.string, children: T.node };
+
+SelectSeparator.propTypes = { className: T.string };

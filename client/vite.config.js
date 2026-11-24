@@ -4,6 +4,7 @@ import path from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  envDir: path.resolve(import.meta.dirname, ".."),
   server:{
     proxy:{
       '/api':{
@@ -12,10 +13,13 @@ export default defineConfig({
       }
     }
   },
+  build: {
+    rolldownOptions: { input: { app: path.resolve(import.meta.dirname, "index.html"), design: path.resolve(import.meta.dirname, "design/index.html") } },
+  },
   plugins: [react()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 })

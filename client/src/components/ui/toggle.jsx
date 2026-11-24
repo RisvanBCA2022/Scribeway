@@ -1,3 +1,4 @@
+import T from 'prop-types';
 "use client"
 
 import * as React from "react"
@@ -37,4 +38,6 @@ const Toggle = React.forwardRef(({ className, variant, size, ...props }, ref) =>
 
 Toggle.displayName = TogglePrimitive.Root.displayName
 
-export { Toggle, toggleVariants }
+export { Toggle }
+
+Toggle.propTypes = { className: T.string, variant: T.string, size: T.string };

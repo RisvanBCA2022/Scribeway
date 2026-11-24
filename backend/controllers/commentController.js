@@ -1,12 +1,26 @@
 import { errorHandler } from "../utils/errorHandler.js";
 import Comment from "../models/commentModel.js";
 
+import mongoose from 'mongoose';
+import Post from '../models/postModel.js';
+import { publishedArticles } from '../utils/publication.js';
+
+async function requirePublishedPost(id) {
+  if (!mongoose.isObjectIdOrHexString(id) || !await Post.exists({ _id: id, ...publishedArticles }))
+    throw errorHandler(404, 'Published article not found.');
+}
+function validateComment(content) {
+  if (typeof content !== 'string' || !content.trim() || content.length > 200)
+    throw errorHandler(400, 'Enter a comment of 1 to 200 characters.');
+}
 export const createComment = async (req, res, next) => {
   try {
     const { content, postId, userId } = req.body;
     if (userId !== req.user.id) {
       return next(errorHandler(403, "You are not allowed to comment"));
     }
+    await requirePublishedPost(postId);
+    validateComment(content);
     const newComment = new Comment({
       content,
       postId,
@@ -20,6 +34,7 @@ export const createComment = async (req, res, next) => {
 };
 export const getpostcomments = async (req, res, next) => {
   try {
+    await requirePublishedPost(req.params.postId);
     const commments = await Comment.find({ postId: req.params.postId }).sort({
       createdAt: -1,
     });
@@ -35,6 +50,7 @@ export const likecomment = async (req, res, next) => {
       return next(errorHandler(404, "Comment not found"));
     }
 
+    await requirePublishedPost(comment.postId);
     const userIndex = comment.likes.indexOf(req.user.id);
     if (userIndex === -1) {
       comment.numberOfLikes += 1;
@@ -63,6 +79,8 @@ export const editcomment = async (req, res, next) => {
       );
     }
 
+    await requirePublishedPost(comment.postId);
+    validateComment(req.body.content);
     const editedComment = await Comment.findByIdAndUpdate(
       req.params.commentId,
       {

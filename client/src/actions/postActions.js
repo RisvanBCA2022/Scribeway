@@ -52,7 +52,7 @@ export const fetchPost = createAsyncThunk(
   "post/fetchPost",
   async (postId, { rejectWithValue }) => {
     try {
-      const res = await fetch(`/api/post/getposts?postId=${postId}`);
+      const res = await fetch(`/api/post/workspace?postId=${postId}`);
       const data = await res.json();
       if (!res.ok) {
         return rejectWithValue(data.message);
@@ -71,7 +71,7 @@ export const fetchUserPosts = createAsyncThunk(
   "posts/fetchUserPosts",
   async (userId, { rejectWithValue }) => {
     try {
-      const response = await fetch(`/api/post/getposts?userId=${userId}`);
+      const response = await fetch(`/api/post/workspace`);
       if (!response.ok) throw new Error('Failed to fetch posts');
       const data = await response.json();
       return data.posts;

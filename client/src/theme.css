@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light;
+  --paper: #FAF9F6;
+  --surface: #FFFFFF;
+  --ink: #202420;
+  --muted-ink: #68716B;
+  --rule: #E6E7E1;
+  --editorial-accent: #E76F51;
+  --accent-hover: #CF593D;
+  --accent-surface: #FFF0EA;
+  --accent-ink: #A53E29;
+  --control-border: #858C83;
+  --soft-surface: #F2F2ED;
+  --danger: #A83330;
+  --danger-button: 2 56% 42%;
+  --success: #386347;
+  --radius: 8px;
+  --sans: "DM Sans", system-ui, sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --page-width: 1200px;
+  --reading-width: 720px;
+  --gutter: clamp(16px, 4vw, 48px);
+}
+.dark {
+  color-scheme: dark;
+  --paper: #151916;
+  --surface: #202621;
+  --ink: #F3F2ED;
+  --muted-ink: #A5ADA5;
+  --rule: #353D36;
+  --editorial-accent: #F18A70;
+  --accent-hover: #FFA088;
+  --accent-surface: #33241F;
+  --accent-ink: #FFA088;
+  --control-border: #717D72;
+  --soft-surface: #282E29;
+  --danger: #FFB0A4;
+  --danger-button: 2 53% 40%;
+  --success: #ACD5B9;
+}

@@ -1,7 +1,5 @@
-"use client";
 
-import * as React from "react";
-import { Button } from "@/components/ui/button";
+import toast from 'react-hot-toast';
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -28,35 +26,35 @@ export function DropdownMenuCheckboxes() {
 
       const data = await res.json()
       if(!res.ok){
-        console.log(data.message)
+        toast.error(data.message || 'Could not sign out.')
       } else {
         dispatch(signOutSuccess())
 
       }
-      
-    } catch (error) {
-      
-    }
+
+    } catch { toast.error('Could not sign out.'); }
   }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Avatar>
+        <button type="button" aria-label="Account menu"><Avatar>
           <AvatarImage src={currentUser.profilePicture} alt="profilePicture" />
-          <AvatarFallback>{currentUser.username}</AvatarFallback>
-        </Avatar>
+          <AvatarFallback>{(currentUser.username || 'U').slice(0, 1).toUpperCase()}</AvatarFallback>
+        </Avatar></button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">
         <DropdownMenuLabel>{currentUser.username}</DropdownMenuLabel>
         <DropdownMenuItem>{currentUser.email}</DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to={`/dashboard?tab=profile`}>Profile</Link>
         </DropdownMenuItem>
+        {(currentUser.isAdmin || currentUser.role==='creator') && <><DropdownMenuItem asChild><Link to="/dashboard?tab=posts">Articles</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/create-post">Write an article</Link></DropdownMenuItem></>}
         <DropdownMenuSeparator />
-        <DropdownMenuItem>
-          <LogOut className="mr-2 h-4 w-4 text-red-500" />
-          <span className="text-red-500" onClick={handleSignout}>Log out</span> 
+        <DropdownMenuItem onSelect={handleSignout}>
+          <LogOut className="mr-2 h-4 w-4 text-[var(--danger)]" />
+          <span className="text-[var(--danger)]">Log out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

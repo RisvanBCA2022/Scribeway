@@ -3,7 +3,10 @@ import { createComment, deletecomment, editcomment, getcomments, getpostcomments
 import {verifyToken} from '../utils/verifyUser.js'
 
 
+import { requestLimit } from '../utils/requestLimit.js';
 const router = express.Router()
+const writeLimit = requestLimit(60,60000);
+router.use((req,res,next) => req.method === 'GET' ? next() : writeLimit(req,res,next));
 
 router.post('/create',verifyToken,createComment)
 router.get('/getpostcomments/:postId',getpostcomments)

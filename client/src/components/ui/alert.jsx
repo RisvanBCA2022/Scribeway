@@ -1,3 +1,4 @@
+import T from 'prop-types';
 import * as React from "react"
 import { cva } from "class-variance-authority";
 
@@ -45,3 +46,9 @@ const AlertDescription = React.forwardRef(({ className, ...props }, ref) => (
 AlertDescription.displayName = "AlertDescription"
 
 export { Alert, AlertTitle, AlertDescription }
+
+Alert.propTypes = { className: T.string, variant: T.string };
+
+AlertTitle.propTypes = { className: T.string };
+
+AlertDescription.propTypes = { className: T.string };

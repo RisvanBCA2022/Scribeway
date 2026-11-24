@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useTheme } from "./themeprovider"
+import { useTheme } from "@/lib/theme"
 
 export function ModeToggle() {
   const { setTheme } = useTheme()

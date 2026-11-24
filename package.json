@@ -5,9 +5,11 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon backend/index.js",
-    "start": "node backend/index.js",
-    "build": "npm install && npm install --prefix client && npm run build --prefix client"
+    "dev": "nodemon backend/start.js",
+    "test:release": "node scripts/release-smoke.mjs",
+    "start": "node backend/start.js",
+    "build": "npm ci && npm ci --include=dev --prefix client && npm run build --prefix client",
+    "test": "node --test backend/tests/*.test.js"
   },
   "keywords": [],
   "author": "",
@@ -16,10 +18,15 @@
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
     "dotenv": "^16.3.1",
-    "express": "^4.18.2",
+    "express": "^4.22.3",
+    "firebase-admin": "^14.5.1",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.0.2",
+    "mongoose": "^8.24.10",
     "nodemon": "^3.0.2",
+    "sanitize-html": "^2.18.2",
     "sitemap": "^7.1.1"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

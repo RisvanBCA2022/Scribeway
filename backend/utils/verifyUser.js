@@ -2,6 +2,8 @@ import jwt from "jsonwebtoken";
 import { errorHandler } from "../utils/errorHandler.js";
 import User from "../models/userModel.js";
 
+import { sessionUser } from "./session.js";
+
 export const verifyToken = async (req, res, next) => {
   try {
     const token = req.cookies.access_token;
@@ -10,7 +12,7 @@ export const verifyToken = async (req, res, next) => {
     }
 
     // Verify the token and get the payload
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"], audience: "scribeway-web" });
 
     // Fetch the user from the database excluding the password
     const user = await User.findById(decoded.id).select("-password");
@@ -19,13 +21,16 @@ export const verifyToken = async (req, res, next) => {
       return next(errorHandler(404, "User not found"));
     }
 
+    if (decoded.version !== (user.sessionVersion ?? 0)) return next(errorHandler(401, "Sign in again."));
+
     // Set req.user with the user object
-    req.user = user;
+    req.user = { ...sessionUser(user, decoded.ownerVerified === true && decoded.googleVerified === true), googleVerified: decoded.googleVerified === true };
 
     // Proceed to the next middleware
     next();
   } catch (err) {
-    return next(errorHandler(401, "Unauthorized"));
+    if (err instanceof jwt.JsonWebTokenError) return next(errorHandler(401, "Unauthorized"));
+    return next(err);
   }
 };
 

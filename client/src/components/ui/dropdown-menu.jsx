@@ -1,3 +1,4 @@
+import T from 'prop-types';
 "use client"
 
 import * as React from "react"
@@ -155,3 +156,21 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuRadioGroup,
 }
+
+DropdownMenuSubTrigger.propTypes = { className: T.string, inset: T.bool, children: T.node };
+
+DropdownMenuSubContent.propTypes = { className: T.string };
+
+DropdownMenuContent.propTypes = { className: T.string, sideOffset: T.number };
+
+DropdownMenuItem.propTypes = { className: T.string, inset: T.bool };
+
+DropdownMenuCheckboxItem.propTypes = { className: T.string, children: T.node, checked: T.oneOfType([T.bool, T.oneOf(['indeterminate'])]) };
+
+DropdownMenuRadioItem.propTypes = { className: T.string, children: T.node };
+
+DropdownMenuLabel.propTypes = { className: T.string, inset: T.bool };
+
+DropdownMenuSeparator.propTypes = { className: T.string };
+
+DropdownMenuShortcut.propTypes = { className: T.string };

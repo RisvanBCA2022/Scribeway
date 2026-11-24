@@ -2,10 +2,12 @@ import { SitemapStream, streamToPromise } from 'sitemap'; // Import SitemapStrea
 
 import Post from "../models/postModel.js";
 
+import { publishedArticles, publicationOrigin } from '../utils/publication.js';
+
 export const generateSitemap = async (req, res) => {
   try {
-    const urls = [];
-    const posts = await Post.find({}, "slug updatedAt").exec();
+    const urls = [{ url: "/" }];
+    const posts = await Post.find(publishedArticles, "slug updatedAt").exec();
 
     posts.forEach((post) => {
       urls.push({
@@ -16,7 +18,7 @@ export const generateSitemap = async (req, res) => {
       });
     });
 
-    const stream = new SitemapStream({ hostname: "https://scribeway.onrender.com/" });
+    const stream = new SitemapStream({ hostname: publicationOrigin() });
 
     urls.forEach((url) => {
       stream.write(url);

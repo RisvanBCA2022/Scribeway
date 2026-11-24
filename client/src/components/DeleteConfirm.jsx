@@ -18,21 +18,23 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 
 export function DeleteDialog() {
-  const { currentUser,error } = useSelector((state) => state.user);
+  const { currentUser } = useSelector((state) => state.user);
 
   const dispatch = useDispatch();
   const handleDeleteUser = async () => {
     try {
       dispatch(deleteUserStart());
 
-      const res = await fetch(`/api/user/delete${currentUser._id}`, {
+      const res = await fetch(`/api/user/delete/${currentUser._id}`, {
         method: "DELETE",
       });
 
-      const data=res.json()
+      const data=await res.json()
 
       if(!res.ok){
-        dispatch(deleteUserSuccess(data))
+        dispatch(deleteUserFailure(data.message))
+      } else {
+        dispatch(deleteUserSuccess())
       }
 
     } catch (error) {
@@ -46,16 +48,16 @@ export function DeleteDialog() {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogTitle>Delete your account?</AlertDialogTitle>
           <AlertDialogDescription>
             This action cannot be undone. This will permanently delete your
-            account and remove your data from our servers.
+            account .
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction onClick={handleDeleteUser}>
-            Continue
+            Delete account
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

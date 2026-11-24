@@ -1,172 +1,83 @@
-import { ThumbsUp } from "lucide-react";
-import moment from "moment";
-import React, { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
-import { Textarea } from "./ui/textarea";
-import { Button } from "./ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "./ui/alert-dialog";
+import T from 'prop-types';
+import { ThumbsUp } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { displayDate } from '@/lib/article';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { Textarea } from './ui/textarea';
+import { Button } from './ui/button';
+import ConfirmRemoval from './ConfirmRemoval';
 
-const Comment = ({ comment, onLike, onEdit, onDelete }) => {
-  const { currentUser } = useSelector((state) => state.user);
-  const [user, setUser] = useState({});
-  const [Editing, setEditing] = useState(false);
-  const [editedComment, setEditedComment] = useState(comment.content);
-  // console.log(user);
+export default function Comment({ comment, onLike, onEdit, onDelete }) {
+  const currentUser = useSelector(state => state.user.currentUser);
+  const [user, setUser] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(comment.content);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const liked = Boolean(currentUser && comment.likes?.includes(currentUser._id));
+
   useEffect(() => {
-    const getUser = async () => {
+    const controller = new AbortController();
+    async function load() {
       try {
-        const res = await fetch(`/api/user/${comment.userId}`);
-        const data = await res.json();
-        if (res.ok) {
-          setUser(data);
-        }
-      } catch (error) {}
-    };
-    getUser();
-  }, [comment]);
-
-  const handleEdit = async () => {
-    setEditing(true);
-    setEditedComment(comment.content);
-  };
-
-  const handleSave = async () => {
-    try {
-      const res = await fetch(`/api/comment/editcomment/${comment._id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content: editedComment,
-        }),
-      });
-      if (res.ok) {
-        setEditing(false);
-        onEdit(comment, editedComment);
+        const response = await fetch('/api/user/' + comment.userId, { signal: controller.signal });
+        if (response.ok) setUser(await response.json());
+      } catch {
+        // The comment can still be read when its author's profile is unavailable.
       }
-    } catch (error) {
-      console.log(error.message);
     }
-  };
-  return (
-    <div className="flex mb-5">
-      <div className="flex-shrink-0 mr-3">
-        <img
-          className="mt-2 rounded-full w-8 h-8 sm:w-10 sm:h-10 object-cover"
-          src={user.profilePicture}
-          alt={user.username}
-        />
-      </div>
-      <div className="flex-1 border rounded-lg px-4 py-2 sm:px-6 sm:py-4 leading-relaxed">
-        <div className="flex justify-between">
-          {" "}
-          <strong>@{user.username}</strong>{" "}
-          <span className="text-xs text-gray-400 justify-end">
-            {moment(comment.createdAt).fromNow()}
-          </span>
-        </div>
-        {Editing ? (
-          <>
-            <Textarea
-              className="w-full p-2 text-gray-700 rounded-md resize-none focus:outline focus:bg-gray-100"
-              rows="3"
-              defaultValue={comment.content}
-              onChange={(e) => setEditedComment(e.target.value)}
-            />
-            <div className="flex justify-end gap-3 text-sm pt-2">
-              <Button type="button" variant="outline" onClick={handleSave}>
-                Update
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditing(false)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="text-sm">{comment.content}</p>
-            <div className="mt-2">
-              <button
-                type="button"
-                onClick={() => onLike(comment._id)}
-                className={`text-gray-600 hover:text-blue-500 ${
-                  currentUser && comment.likes &&
-                  comment.likes.includes(currentUser._id) &&
-                  "!text-blue-500"
-                }`}
-              >
-                <ThumbsUp className="text-sm w-5 h-5" />
-              </button>
-              <p className="text-gray-400">
-                {comment.numberOfLikes > 0 &&
-                  comment.numberOfLikes +
-                    " " +
-                    (comment.numberOfLikes === 1 ? "like" : "likes")}
-              </p>
-              {currentUser && currentUser._id === comment.userId && (
-                <div className="flex gap-4">
-                  <button
-                    onClick={handleEdit}
-                    type="button"
-                    className="text-gray-400 hover:text-blue-500"
-                  >
-                    Edit
-                  </button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <button
-                        // onClick={()=>onDelete(comment._id)}
-                        type="button"
-                        className="text-gray-400 hover:text-red-500"
-                      >
-                        Delete
-                      </button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          Are you absolutely sure?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This action cannot be undone. This will permanently
-                          delete your post and remove your data from our
-                          servers.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          className="text-red-50 bg-red-600"
-                          onClick={()=>onDelete(comment._id)}
-                        >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-};
+    load();
+    return () => controller.abort();
+  }, [comment.userId]);
 
-export default Comment;
+  async function save(event) {
+    event.preventDefault();
+    if (!text.trim() || saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch('/api/comment/editcomment/' + comment._id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text }),
+      });
+      if (!response.ok) throw new Error((await response.json()).message || 'Could not save your changes.');
+      setEditing(false);
+      onEdit(text);
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <article className="comment-card">
+      <header className="flex flex-wrap items-center gap-2 text-sm mb-2">
+        <Avatar className="h-8 w-8"><AvatarImage src={user?.profilePicture} alt="" />
+          <AvatarFallback>{user?.username?.slice(0, 1).toUpperCase() || 'S'}</AvatarFallback></Avatar>
+        <strong>{user?.username || 'Reader'}</strong>
+        <time className="text-muted-foreground" dateTime={comment.createdAt}>{displayDate(comment.createdAt)}</time>
+      </header>
+      {editing ? <form className="form-stack" onSubmit={save}>
+        <Textarea aria-label="Edit comment" rows={3} maxLength={200} value={text} onChange={event => setText(event.target.value)} />
+        {error && <p role="alert" className="field-error">{error}</p>}
+        <div className="flex flex-wrap gap-2"><Button disabled={saving || !text.trim()}>{saving ? 'Saving…' : 'Save comment'}</Button>
+          <Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button></div>
+      </form> : <>
+        <p>{comment.content}</p>
+        <div className="comment-actions">
+          <button type="button" className="icon-action" aria-label="Like comment" aria-pressed={liked} onClick={() => onLike(comment._id)}><ThumbsUp size={17} /></button>
+          {comment.numberOfLikes > 0 && <span className="text-muted-foreground">{comment.numberOfLikes} {comment.numberOfLikes === 1 ? 'like' : 'likes'}</span>}
+          {currentUser?._id === comment.userId && <>
+            <button type="button" className="text-action" onClick={() => {
+              setText(comment.content); setError(''); setEditing(true);
+            }}>Edit</button>
+            <ConfirmRemoval entity="comment" name={comment.content} endpoint={'/api/comment/deletecomment/' + comment._id} onRemoved={onDelete} />
+          </>}
+        </div>
+      </>}
+    </article>
+  );
+}
+
+Comment.propTypes = { comment: T.shape({ _id:T.string, content:T.string, likes:T.arrayOf(T.string), userId:T.string, createdAt:T.string, numberOfLikes:T.number }).isRequired, onLike:T.func, onEdit:T.func, onDelete:T.func };

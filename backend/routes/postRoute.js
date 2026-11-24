@@ -1,12 +1,21 @@
 import express from 'express'
-import { checkRole, verifyToken } from '../utils/verifyUser.js'
-import { createpost, deletepost, getposts, updatepost } from '../controllers/postController.js'
+import { verifyToken } from '../utils/verifyUser.js'
+import { workspacePosts, createpost, deletepost, getposts, updatepost } from '../controllers/postController.js'
 
+import { listCards, availableSections } from '../controllers/discovery.js';
+import { requestLimit } from '../utils/requestLimit.js';
+import { record, report } from '../controllers/readership.js';
 const router=express.Router()
+const publisher = (req,res,next) => req.user.isAdmin || req.user.role === 'creator' ? next() : res.status(403).json({message:'Creator access required.'});
+router.post('/visit', requestLimit(180,60000), record);
+router.get('/readership', verifyToken, publisher, report);
+router.get('/cards', listCards);
+router.get('/sections', availableSections);
 
-router.post('/create',verifyToken,checkRole('admin'),createpost)
+router.post('/create',verifyToken,publisher,createpost)
+router.get('/workspace', verifyToken, publisher, workspacePosts)
 router.get('/getposts', getposts)
-router.delete('/deletepost/:postId/:userId',verifyToken,checkRole('admin'),deletepost)
-router.put('/updatepost/:postId/:userId',verifyToken,checkRole('admin'),updatepost)
+router.delete('/deletepost/:postId/:userId',verifyToken,publisher,deletepost)
+router.put('/updatepost/:postId/:userId',verifyToken,publisher,updatepost)
 
 export default router

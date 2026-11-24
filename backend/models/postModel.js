@@ -2,6 +2,14 @@ import mongoose from 'mongoose';
 
 const postSchema = new mongoose.Schema(
   {
+    publishedAt: Date,
+    description: { type: String, maxlength: 400 },
+    imageAlt: { type: String, maxlength: 300 },
+    imageCredit: { type: String, maxlength: 200 },
+    tags: { type:[String], default:undefined },
+    featured: Boolean,
+    previousRevision: { type: mongoose.Schema.Types.Mixed, select: false },
+    status: { type: String, enum: ['draft', 'published'], default: 'published' },
     userId: {
       type: String,
       required: true,
@@ -32,6 +40,10 @@ const postSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+postSchema.index({ userId: 1, updatedAt: -1 });
+postSchema.index({ status: 1, updatedAt: -1 });
+postSchema.index({ category: 1, status: 1, updatedAt: -1 });
 
 const Post = mongoose.model('Post', postSchema);
 

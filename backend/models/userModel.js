@@ -15,6 +15,13 @@ const userSchema = new mongoose.Schema({
         type:String,
         required:true
     },
+    resetDigest:{type:String,select:false},
+    resetRequestedAt:{type:Date,select:false},
+    resetExpires:{type:Date,select:false},
+    creatorApproved: { type:Boolean, default:false },
+    sessionVersion: { type: Number, default: 0 },
+    linkedPasswordVerified: { type: Boolean, default: false, select: false },
+    googleUid: { type: String, unique: true, sparse: true },
     profilePicture: {
         type: String,
         default:

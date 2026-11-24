@@ -1,17 +1,13 @@
-import { createContext, useContext, useEffect, useState } from "react"
+import T from 'prop-types';
+import { useEffect, useState } from "react"
 
 
 
-const initialState = {
-  theme: "system",
-  setTheme: () => null,
-}
-
-const ThemeProviderContext = createContext(initialState)
+import { ThemeProviderContext } from '@/lib/theme';
 
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
+  defaultTheme = "light",
   storageKey = "vite-ui-theme",
   ...props
 }) {
@@ -52,11 +48,4 @@ export function ThemeProvider({
   )
 }
 
-export const useTheme = () => {
-  const context = useContext(ThemeProviderContext)
-
-  if (context === undefined)
-    throw new Error("useTheme must be used within a ThemeProvider")
-
-  return context
-}
+ThemeProvider.propTypes = { children:T.node, defaultTheme:T.string, storageKey:T.string };

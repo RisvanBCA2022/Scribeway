@@ -3,6 +3,9 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import path from 'path';
+import { feed } from './controllers/discovery.js';
+import { publicPage } from './controllers/publicPages.js';
+import { publicationOrigin } from './utils/publication.js';
 import userRoutes from './routes/user.route.js'
 import authRoutes from './routes/authRoutes.js'
 import postRoutes from './routes/postRoute.js'
@@ -12,35 +15,59 @@ import sitmapRoutes from './routes/sitemapRoutes.js'
 
 dotenv.config();
 
-mongoose
-  .connect(process.env.MONGO_URL)
-  .then(() => {
-    console.log('MongoDb is connected');
-  })
-  .catch((err) => {
-    console.log(err);
-  });
 
 const __dirname = path.resolve();
 
-const app = express();
+export const app = express();
+app.disable("x-powered-by");
+// Configure only for a verified, fixed-hop deployment. Direct connections use the socket address.
+if (/^[1-9]$/.test(process.env.TRUST_PROXY_HOPS || '')) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
+app.use((req, res, next) => {
+  const start = performance.now();
+  res.on("finish", () => {
+    if (res.statusCode >= 500 || performance.now() - start >= 1000)
+      console.info(JSON.stringify({ event: "http", method: req.method, route: req.route?.path ?? "middleware", status: res.statusCode, durationMs: Math.round(performance.now() - start) }));
+  });
+  next();
+});
 
-app.use(express.json());
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (/^\/(dashboard|create-post|update-post|sign-in|sign-up|reset-password|api)(\/|$)/.test(req.path)) {
+    res.set('X-Robots-Tag', 'noindex');
+    res.set('Cache-Control', 'private, no-store');
+  }
+  if (process.env.NODE_ENV === 'production' && req.path.startsWith('/api/') &&
+      !['GET','HEAD','OPTIONS'].includes(req.method) && req.headers.origin &&
+      req.headers.origin !== new URL(publicationOrigin()).origin) {
+    return res.status(403).json({message:'Untrusted request origin.'});
+  }
+  next();
+});
+app.use(express.json({limit:'1mb'}));
 app.use(cookieParser());
 
-app.listen(3000, () => {
-  console.log('Server is running on port 3000!');
+app.get("/healthz", (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ ready });
 });
 app.use('/api/auth',authRoutes)
 app.use('/api/user',userRoutes)
 app.use('/api/post',postRoutes)
 app.use('/api/comment',commentRoutes)
 app.use('/',sitmapRoutes)
+app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Unknown API route' }))
 
+app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nAllow: /\nSitemap: ' + publicationOrigin() + '/sitemap.xml\n'));
+app.get('/feed.xml', feed);
+app.get('/', publicPage);
+app.get('/posts/:slug', publicPage);
 app.use(express.static(path.join(__dirname, '/client/dist')))
 
 app.get('*',(req,res)=>{
-  res.sendFile(path.join(__dirname, 'client','dist', 'index.html'))
+  const routes = /^\/(?:about|projects|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+)\/?$/;
+  res.status(routes.test(req.path) ? 200 : 404).sendFile(path.join(__dirname, 'client','dist', 'index.html'))
 })
 // app.get('/', (req,res)=>{
 //     res.json({"message":"API is working"})
@@ -50,8 +77,8 @@ app.get('*',(req,res)=>{
 
 
 app.use((err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  const statusCode = err.code === 11000 ? 409 : ['CastError','ValidationError'].includes(err.name) ? 400 : err.statusCode || 500;
+  const message = statusCode >= 500 ? 'Internal Server Error' : err.code === 11000 ? 'This entry already exists.' : err.statusCode ? err.message : 'Invalid input.';
   res.status(statusCode).json({
     success: false,
     statusCode,

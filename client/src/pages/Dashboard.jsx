@@ -1,39 +1,20 @@
-import DashBoardProfile from "@/components/DashBoardProfile";
-import DashBoardSidebar from "@/components/DashBoardSidebar";
-import DashboardAnalytics from "@/components/DashboardAnalytics";
-import DashboardComments from "@/components/DashboardComments";
-import DashboardPosts from "@/components/DashboardPosts";
-import Dashboardusers from "@/components/Dashboardusers";
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
-
-const Dashboard = () => {
-  const location = useLocation();
-  const [tab, setTab] = useState("");
-
-  useEffect(() => {
-    const urlParams = new URLSearchParams(location.search);
-    const tabFromUrl = urlParams.get("tab");
-    setTab(tabFromUrl || "");
-  }, [location.search]);
-
-  return (
-    <div className="min-h-screen flex flex-col sm:flex-row ">
-      <div className="md:w-56">
-        <DashBoardSidebar />
-      </div>
-      {tab === "profile" && <DashBoardProfile />}
-
-      {tab === "posts" && <DashboardPosts />}
-
-      {tab === "users" && <Dashboardusers />}
-
-      {tab === "comments" && <DashboardComments />}
-
-      {tab === "dashboard" && <DashboardAnalytics />}
-
-    </div>
-  );
-};
-
-export default Dashboard;
+import { useSearchParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import Sidebar from '@/components/DashBoardSidebar';
+import Profile from '@/components/DashBoardProfile';
+import Analytics from '@/components/DashboardAnalytics';
+import Comments from '@/components/DashboardComments';
+import Posts from '@/components/DashboardPosts';
+import Users from '@/components/Dashboardusers';
+import ReadershipReport from "@/components/ReadershipReport";
+const views = { readership:ReadershipReport, posts: Posts, dashboard: Analytics, comments: Comments, users: Users, profile: Profile };
+const titles = { readership:'Your readership', posts:'Articles', dashboard:'Publication overview', comments:'Comment moderation',users:'Registered users',profile:'Account settings' };
+export default function Dashboard() {
+ const [params]=useSearchParams();
+ const owner=useSelector(state=>state.user.currentUser?.isAdmin);
+ const creator=useSelector(state=>state.user.currentUser?.role==='creator');
+ const requested=params.get('tab') || (owner || creator?'posts':'profile');
+ const tab=(owner || (creator && ['posts','readership'].includes(requested))) && Object.hasOwn(views,requested) ? requested : 'profile';
+ const View=views[tab];
+ return <main id="main-content" tabIndex={-1} className="utility-page workspace"><p className="reader-section">{owner?'Publisher workspace':'Your account'}</p><h1>{titles[tab]}</h1><Sidebar creator={creator} owner={owner} tab={tab}/><View/></main>;
+}

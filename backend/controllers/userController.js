@@ -1,6 +1,9 @@
 import { errorHandler } from "../utils/errorHandler.js";
+import Post from '../models/postModel.js';
 import bcryptjs from "bcryptjs";
 import User from "../models/userModel.js";
+
+import { cookieOptions, issueSession, ownerEmail, sessionUser } from "../utils/session.js";
 
 export const test = (req, res) => {
   res.json({
@@ -12,11 +15,14 @@ export const updateUser = async (req, res, next) => {
   if (req.user.id !== req.params.userId) {
     return next(errorHandler(403, "You are not allowed to update this user"));
   }
+  if (req.body.email !== undefined && req.body.email !== req.user.email) {
+    return next(errorHandler(400, "Email changes require verification and are unavailable."));
+  }
   if (req.body.password) {
-    if (req.body.password.length < 6) {
-      return next(errorHandler(400, "Password must be at least 6 characters"));
+    if (typeof req.body.password !== 'string' || req.body.password.length < 8 || Buffer.byteLength(req.body.password) > 72) {
+      return next(errorHandler(400, "Use at least 8 characters and no more than 72 bytes"));
     }
-    req.body.password = bcryptjs.hashSync(req.body.password, 10);
+    req.body.password = await bcryptjs.hash(req.body.password, 10);
   }
   if (req.body.username) {
     if (req.body.username.length < 7 || req.body.username.length > 20) {
@@ -40,29 +46,34 @@ export const updateUser = async (req, res, next) => {
     const updatedUser = await User.findByIdAndUpdate(
       req.params.userId,
       {
+        ...(req.body.password ? { $inc: { sessionVersion: 1 }, $unset: { resetDigest:1, resetExpires:1 } } : {}),
         $set: {
           username: req.body.username,
-          email: req.body.email,
+
           profilePicture: req.body.profilePicture,
           password: req.body.password,
+          ...(req.body.password && req.user.googleVerified ? { linkedPasswordVerified: true } : {}),
         },
       },
       { new: true }
     );
-    const { password, ...rest } = updatedUser._doc;
-    res.status(200).json(rest);
+
+    if (!updatedUser) return next(errorHandler(404, "User not found"));
+    if (req.body.password) return issueSession(res, updatedUser, req.user.isAdmin, req.user.googleVerified);
+    res.status(200).json(sessionUser(updatedUser, req.user.isAdmin));
   } catch (error) {
     next(error);
   }
 };
 
 export const deleteuser = async (req, res, next) => {
-  const admin= await User.findById(req.params.userId)
-  if ( !req.user.isAdmin && req.user.id !== req.params.userId && req.params.userId || admin.email ==='mohammedrisvan16@gmail.com') {
-    return next(errorHandler(403, "You are not allowed to delete this user"));
-  }
   try {
-    await User.findByIdAndDelete(req.params.userId);
+    const target = await User.findById(req.params.userId);
+    if (!target) return next(errorHandler(404, "User not found"));
+    if (!req.user.isAdmin && req.user.id !== target.id) return next(errorHandler(403, "Access denied"));
+    if (target.email.toLowerCase() === ownerEmail) return next(errorHandler(403, "The owner account is protected."));
+    if (await Post.exists({userId:target.id})) return next(errorHandler(409,'Remove your articles or contact the publisher before deleting this account.'));
+    await target.deleteOne();
     res.status(200).json("User has been deleted");
   } catch (error) {
     next(error);
@@ -72,7 +83,7 @@ export const deleteuser = async (req, res, next) => {
 export const signout = (req, res, next) => {
   try {
     res
-      .clearCookie("access_token")
+      .clearCookie("access_token", cookieOptions())
       .status(200)
       .json("User has been signed out");
   } catch (error) {
@@ -86,7 +97,7 @@ export const getusers = async (req, res, next) => {
   }
   try {
     const startIndex = parseInt(req.query.startIndex) || 0;
-    const limit = parseInt(req.query.limit) || 9;
+    const limit = Math.max(1,Math.min(50,parseInt(req.query.limit) || 9));
     const sortDirection = req.query.sort === "asc" ? 1 : -1;
 
     const users = await User.find()
@@ -94,8 +105,8 @@ export const getusers = async (req, res, next) => {
       .skip(startIndex)
       .limit(limit);
     const usersWithoutPassword = users.map((user) => {
-      const { password, ...rest } = user._doc;
-      return rest;
+
+      return sessionUser(user, user.email === ownerEmail);
     });
     const totalUsers = await User.countDocuments();
 
@@ -127,55 +138,7 @@ export const getuser = async (req,res,next)=>{
     if(!user){
       return next(errorHandler(404,'User not found'))
     }
-    const {password,email, ...rest}=user._doc
-    res.status(200).json(rest)
-  } catch (error) {
-    
-  }
+
+    res.status(200).json({ _id: user._id, username: user.username, profilePicture: user.profilePicture })
+  } catch (error) { next(error); }
 }
-//Set as admin
-export const setUserAsAdmin = async (req, res) => {
-  try {
-    const { userId } = req.params; 
-
-    const user = await User.findById(userId);
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    if (user.role === 'admin') {
-      return res.status(400).json({ message: 'User is already an admin' });
-    }
-
-    user.role = 'admin';
-    await user.save();
-
-    res.status(200).json({ message: 'User promoted to admin successfully', user });
-  } catch (error) {
-    res.status(500).json({ message: 'An error occurred', error });
-  }
-};
-
-export const revertToUser = async (req, res) => {
-  try {
-    const { userId } = req.params; 
-
-    const user = await User.findById(userId);
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    if (!user.role === 'admin') {
-      return res.status(400).json({ message: 'User is not an admin' });
-    }
-
-    user.role = 'user';
-    await user.save();
-
-    res.status(200).json({ message: 'User reverted to normal user successfully', user });
-  } catch (error) {
-    res.status(500).json({ message: 'An error occurred', error });
-  }
-};
