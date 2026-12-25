@@ -71,6 +71,9 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .story-tile .article-meta { margin-top: 16px; }
 .home-lists { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px 56px; margin-top: 48px; }
 .home-lists > section:only-child { grid-column: 1 / -1; }
+.home-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 24px; }
+.home-topics h2 { font-size: 22px; }
+.home-topics .topic-list { padding-top: 0; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; }
 .section-heading h2, .discussion-title { font-size: 30px; }
 .latest-list { border-bottom: 1px solid var(--rule); }
@@ -91,7 +94,9 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .article-cover.tile-cover { aspect-ratio: auto; }
 .tile-cover .format-art { position: absolute; inset: 0; }
 .card-cover[data-art="true"] { aspect-ratio: 3 / 1; }
-.reader-cover[data-loading="true"] { height: 1px; aspect-ratio: auto; background: transparent; }
+/* The space is kept while the picture loads, so the text below never moves. */
+.reader-cover { background: var(--soft-surface); }
+.article-cover img { background: var(--surface); }
 .cover-thumb { width: 100%; }
 .results-grid, .reports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; align-items: start; }
 .story-card { position: relative; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
@@ -129,6 +134,9 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .reader-page .reading-column { margin-block: 32px 40px; }
 .reader-cover, .reader-page > .story-section { width: min(calc(100% - 2 * var(--gutter)), max(var(--reading-width), 960px)); }
 .reader-cover { margin-top: 16px; }
+@media (min-width: 768px) { .reader-cover { max-height: 480px; } }
+/* Keeps the footer out of view until the page has its content. */
+main:has(> p[role="status"]:only-child) { min-height: 100vh; }
 .cover-credit { margin-top: 8px; color: var(--muted-ink); font-size: 15px; }
 .reader-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0 24px; padding-block: 8px; border-bottom: 1px solid var(--rule); font-size: 16px; overflow-wrap: anywhere; }
 .reading-progress { position: fixed; inset: 0 0 auto; height: 5px; background: var(--accent-ink); transform-origin: left; pointer-events: none; z-index: 45; }
@@ -167,6 +175,8 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .checklist-note { color: var(--muted-ink); font-size: 16px; }
 .checklist-note a { display: inline-block; padding-block: 10px; color: var(--accent-ink); text-decoration: underline; }
 .article-outline span { white-space: nowrap; }
+.review-facts { width: min(calc(100% - 2 * var(--gutter)), var(--reading-width)); margin: 0 auto 40px; }
+.draft-preview .review-facts { width: 100%; padding: 20px; background: var(--surface); }
 .draft-preview .review-panel { width: 100%; padding: 20px; background: var(--surface); }
 @media (min-width: 1100px) {
   [data-side] .reader-tools, [data-side] .reader-cover, [data-side] .cover-credit { width: min(calc(100% - 2 * var(--gutter)), var(--page-width)); }
@@ -175,8 +185,10 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
   [data-side] .reader-text > .reading-column { width: 100%; }
   .reader-page [data-side] > .filter-list { width: min(calc(100% - 2 * var(--gutter)), var(--page-width)); }
   [data-side="review"] .reader-columns { grid-template: auto 1fr / minmax(0, var(--reading-width)) minmax(280px, 340px); justify-content: space-between; }
-  [data-side="review"] .review-panel { grid-area: 1 / 2 / 3 / 3; align-self: start; }
-  [data-side="review"] :is(.article-outline, .reader-text) { grid-column: 1; }
+  [data-side="review"] .reader-main { grid-area: 1 / 1 / 3 / 2; }
+  [data-side="review"] .reader-main > * { width: auto; margin-inline: 0; }
+  [data-side="review"] .review-panel { grid-area: 1 / 2; }
+  [data-side="review"] .review-facts { grid-area: 2 / 2; align-self: start; margin-top: 24px; }
   [data-side="guide"] .reader-columns { grid-template-columns: 280px minmax(0, var(--reading-width)); }
   [data-side="guide"] .article-outline { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); margin-top: 32px; overflow: auto; }
   [data-side="guide"] .article-outline a { text-decoration: none; }
@@ -356,6 +368,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .editor-writing .ql-editor .box-gallery { padding: 8px; border: 1px dashed var(--control-border); }
 .editor-writing .ql-editor .box-gallery > img { display: inline-block; width: calc(33.3% - 8px); margin: 4px; aspect-ratio: 4/3; object-fit: cover; vertical-align: top; }
 .article-media { display: grid; gap: 12px; }
+.section-field { display: grid; gap: 12px; }
 .article-media .site-switch { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .editor-writing .ql-snow .ql-editor a { color: var(--accent-ink); }
 .option-image { max-width: 100%; max-height: 240px; margin-inline: auto; }
@@ -450,6 +463,19 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
   .publication-mast:has(.notice-bell) .publication-brand { font-size: 17px; }
   .publication-mast:has(.notice-bell) .mast-top { column-gap: 4px; }
 }
+/* Light movement. It starts once something is ready, so nothing waits for it. */
+@media (prefers-reduced-motion: no-preference) {
+  .article-cover img { transition: opacity .2s ease-out, transform .3s ease-out; }
+  .review-parts .meter::-webkit-progress-value { animation: fill-bar .6s ease-out; }
+  .review-parts .meter::-moz-progress-bar { animation: fill-bar .6s ease-out; }
+  /* Set after the first page, so the first visit always appears at once. */
+  :root[data-visited] main { animation: page-in .18s ease-out; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  :is(.story-tile, .story-card):hover .article-cover img { transform: scale(1.03); }
+}
+@keyframes fill-bar { from { width: 0; } }
+@keyframes page-in { from { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

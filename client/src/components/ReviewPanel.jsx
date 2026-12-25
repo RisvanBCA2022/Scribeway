@@ -10,8 +10,7 @@ export default function ReviewPanel({ review }) {
   const points = [['good','Good'],['bad','Not so good']].map(([key,label]) => [label,(review[key] || []).filter(item => item.trim())])
     .filter(([,items]) => items.length);
   const parts = (review.parts || []).filter(part => part.name && typeof part.score === 'number');
-  const details = facts.filter(([key]) => review[key]);
-  if (!hasScore(review) && !review.verdict && !points.length && !parts.length && !details.length) return null;
+  if (!hasScore(review) && !review.verdict && !points.length && !parts.length) return null;
   return <aside className="review-panel" aria-label="Review verdict">
     {(hasScore(review) || review.verdict) && <div className="review-verdict">
       {hasScore(review) && <p className="review-score"><span>{review.score}</span> <small>out of 10</small></p>}
@@ -24,9 +23,16 @@ export default function ReviewPanel({ review }) {
     </li>)}</ul>}
     {points.map(([label,items]) => <section key={label}><h2>{label}</h2>
       <ul className="review-points">{items.map((item,index) => <li key={index}>{item}</li>)}</ul></section>)}
-    {details.length > 0 && <dl className="review-facts">{details.map(([key,label]) =>
-      <div key={key}><dt>{label}</dt><dd>{review[key]}</dd></div>)}</dl>}
   </aside>;
 }
 
+// Kept apart from the verdict, so phones can show it after the review.
+export function ReviewFacts({ review }) {
+  const details = facts.filter(([key]) => review[key]);
+  if (!details.length) return null;
+  return <dl className="review-facts">{details.map(([key,label]) =>
+    <div key={key}><dt>{label}</dt><dd>{review[key]}</dd></div>)}</dl>;
+}
+
 ReviewPanel.propTypes = { review:reviewShape.isRequired };
+ReviewFacts.propTypes = { review:reviewShape.isRequired };

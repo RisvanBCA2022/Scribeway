@@ -417,7 +417,7 @@ try {
     await waitFor("!!document.querySelector('.row-actions a:nth-child(2)')");
     await evaluate("document.querySelector('.row-actions a:nth-child(2)').click()");
     await waitFor("document.querySelector('.headline-input')?.value==='Copy of The long road'");
-    assert.equal(await evaluate("document.querySelector('.editor-details select').value"),'draft');
+    assert.equal(await evaluate("document.querySelector('select[name=visibility]').value"),'draft');
     await fill('[name=customSlug]','private-copy');
     await fill('.editor-seo input','A custom page title');
     await submit();
@@ -492,8 +492,8 @@ try {
     await waitFor("document.querySelectorAll('.story-card').length===2 && location.search.includes('series=')");
     console.log('Passed author-scoped series, private part gaps, duplicates and direct and SPA navigation.');
     await call('Page.navigate',{url:origin+'/update-post/'+story._id});
-    await waitFor("document.querySelectorAll('.editor-details select').length===2");
-    await fill('.editor-details select','0');
+    await waitFor("!!document.querySelector('.editor-details select:not([name])')");
+    await fill('.editor-details select:not([name])','0');
     await waitFor("document.querySelector('.headline-input')?.value==='The long road'");
     await submit();
     await waitFor("document.querySelector('.reader-lead h1')?.textContent==='The long road'");
@@ -763,6 +763,12 @@ try {
       await waitFor("!document.querySelector('dialog[open]') && !!document.querySelector('.ql-editor a[href^=\"https://youtu.be/\"]')");
       await fits();
       stored.length = 0;
+      // The section is a real list with every section in it, and a new one can be typed.
+      await waitFor("[...document.querySelectorAll('select[name=section] option')].some(option=>option.value==='travel')");
+      assert.deepEqual(await evaluate("[document.querySelector('select[name=section]').value,[...document.querySelectorAll('select[name=section] option')].some(option=>option.value==='gaming')]"),['uncategorized',true]);
+      await fill('select[name=section]','+new');
+      await waitFor("document.activeElement?.name==='new-section'");
+      await fill('input[name=new-section]','Harbour Life');
       await fill('.headline-input','Harbour in pictures');
       await visibility('published');
       await submit();
@@ -778,6 +784,7 @@ try {
       await waitFor("document.querySelector('.video iframe')?.src==='https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&start=30'");
       await fits();
       const {posts:[pictures]} = await request('/api/post/getposts?slug=harbour-in-pictures');
+      assert.equal(pictures.category,'harbour life');
       assert.ok(pictures.content.includes('class="box-gallery"') && !pictures.content.includes('iframe'));
       const lesson = await request('/api/post/create',author,'POST',{title:'Notes on loops',customSlug:'loops',status:'published',
         content:'<h2>Loop</h2><p>Harbour lights</p><pre>\nfunction lamp(count) {\n  // light "them" &lt;b&gt;\n  for (let i = 0; i &lt; count; i++) console.log("on", i);\n  return true;\n}\n</pre><p><a href="https://youtu.be/dQw4w9WgXcQ">Named link</a></p>'},201);

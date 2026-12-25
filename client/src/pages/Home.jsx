@@ -50,7 +50,11 @@ export default function Home() {
             <StoryTile post={lead} lead />
             {side.map(post => <StoryTile post={post} key={post._id} />)}
           </div>
-          {(latest.length > 0 || topics.length > 0) && <div className="home-lists">
+          {topics.length > 0 && <nav className="home-topics" aria-labelledby="topics-heading">
+            <h2 id="topics-heading">Topics</h2>
+            <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={topicPath(topic)}>{topicName(topic)}</Link></li>)}</ul>
+          </nav>}
+          <div className="home-lists">
             {latest.length > 0 && <section aria-labelledby="latest-heading">
               <div className="section-heading"><h2 id="latest-heading">Latest</h2><Link className="text-action" to="/search">Browse everything <ArrowRight size={16} aria-hidden="true" /></Link></div>
               <ul className="latest-list">{latest.map(post => {
@@ -63,12 +67,8 @@ export default function Home() {
                 </li>;
               })}</ul>
             </section>}
-            <div className="home-side"><ContinueGuides />
-            {topics.length > 0 && <section aria-labelledby="topics-heading">
-              <div className="section-heading"><h2 id="topics-heading">Topics</h2></div>
-              <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={topicPath(topic)}>{topicName(topic)}</Link></li>)}</ul>
-            </section>}</div>
-          </div>}
+            <ContinueGuides />
+          </div>
         </>}
     </main>
   );

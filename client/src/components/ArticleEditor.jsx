@@ -7,10 +7,10 @@ import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { createPost, updatePost, fetchPost } from '@/actions/postActions';
 import { articleFormat, formatName, formats } from '@/lib/formats';
-import { topics, topicName } from '@/lib/topics';
 import { boxHandler } from '@/lib/editorBoxes';
 import { imageAt, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
 import { imageTypes, maxPickedMB } from '@/lib/shrinkImage';
+import SectionField from './SectionField';
 import ReviewFields from './ReviewFields';
 import MediaLibrary from './MediaLibrary';
 import { ImageOptions, VideoLink } from './EditorMedia';
@@ -351,8 +351,7 @@ export default function ArticleEditor({ id, source }) {
         onInsert={link => { insertion.current = insertVideo(editor.current.getEditor(),insertion.current,link); setAddingVideo(false); }}/>}
       </fieldset>
       <fieldset disabled={saving || Boolean(recovery)} className="editor-details form-stack"><h2>Publication details</h2>
-      <label>Section<input list="section-suggestions" maxLength={50} value={draft.category} onChange={e=>change('category',e.target.value)}/></label>
-      <datalist id="section-suggestions">{topics.map(topic=><option key={topic} value={topic}>{topicName(topic)}</option>)}</datalist>
+      <SectionField value={draft.category} onChange={value=>change('category',value)}/>
       <label>Series name (optional)
         <input name="seriesName" maxLength={80} value={draft.series?.name || ''}
           onChange={event=>change('series',event.target.value ? {...draft.series,name:event.target.value} : null)}/>

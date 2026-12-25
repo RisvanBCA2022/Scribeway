@@ -125,7 +125,7 @@ export async function checkBrowser(origin, fixture) {
     await waitFor("location.pathname.startsWith('/update-post/') && document.querySelector('.headline-input')?.value==='Browser writing test'");
     await call('Page.navigate',{url:await evaluate('location.href')});
     await waitFor("document.querySelector('.headline-input')?.value==='Browser writing test' && !!document.querySelector('.ql-editor')");
-    await evaluate("var statusSelect=document.querySelector('.editor-details select:last-of-type');var options=document.querySelectorAll('.editor-details select');statusSelect=options[options.length-1];statusSelect.value='published';statusSelect.dispatchEvent(new Event('change',{bubbles:true}))");
+    await evaluate("var statusSelect=document.querySelector('.editor-details select:last-of-type');var options=document.querySelectorAll('select[name=visibility]');statusSelect=options[options.length-1];statusSelect.value='published';statusSelect.dispatchEvent(new Event('change',{bubbles:true}))");
     await waitFor("document.querySelector('.editor-details')?.textContent.includes('Save and publish')");
     await evaluate("document.querySelector('.editor-grid').requestSubmit()");
     await waitFor("location.pathname==='/posts/browser-writing-test' && !!document.querySelector('.reading-column')");

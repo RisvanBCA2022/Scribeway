@@ -2,7 +2,7 @@ import { articleShape } from '@/lib/articleShape';
 import { useState } from 'react';
 import { Eye } from 'lucide-react';
 import ArticleCover from './ArticleCover';
-import ReviewPanel from './ReviewPanel';
+import ReviewPanel, { ReviewFacts } from './ReviewPanel';
 import ReaderHeading from './ReaderHeading';
 import { Button } from './ui/button';
 import { articleMarkup } from '@/lib/articleMarkup';
@@ -30,7 +30,7 @@ export default function DraftPreview({ draft }) {
         <p className="preview-note">Private preview. The published version applies the server’s formatting and media rules. Videos, enlarged images and code colours work after publishing.</p>
         <ReaderHeading post={draft} preview />
         <ArticleCover post={draft} />
-        {draft.format === 'review' && draft.review && <ReviewPanel review={draft.review} />}
+        {draft.format === 'review' && draft.review && <><ReviewPanel review={draft.review} /><ReviewFacts review={draft.review} /></>}
         <iframe sandbox="" title="Draft article body" srcDoc={html} />
       </section>}
     </section>

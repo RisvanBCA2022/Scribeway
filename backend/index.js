@@ -76,6 +76,8 @@ app.get('/how-we-score', howWeScore);
 app.get(formats.map(formatPath), listingPage);
 app.get(['/topics/:topic','/authors/:author'], listingPage);
 app.get('/projects', (req, res) => res.redirect('/'));
+// Built files have a new name after every change, so browsers can keep them.
+app.use('/assets',express.static(path.join(__dirname, '/client/dist/assets'),{immutable:true,maxAge:'1y',fallthrough:false}))
 app.use(express.static(path.join(__dirname, '/client/dist')))
 
 app.get('*',(req,res,next)=>{

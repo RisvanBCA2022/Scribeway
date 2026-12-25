@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import ArticleCover from '@/components/ArticleCover';
 import ArticleBody from '@/components/ArticleBody';
 import CommentSection from '@/components/CommentSection';
-import ReviewPanel from '@/components/ReviewPanel';
+import ReviewPanel, { ReviewFacts } from '@/components/ReviewPanel';
 import SubjectLinks from '@/components/SubjectLinks';
 import PostCard from '@/components/PostCard';
 import { useSite } from '@/lib/site';
@@ -102,7 +102,8 @@ function ArticleReader({ slug }) {
         {post.imageCredit && <p className="cover-credit">{post.imageCredit}</p>}
         <div className="reader-columns">
           {review && <ReviewPanel review={review} />}
-          <ArticleBody post={post} sideOutline={post.format === 'guide'} />
+          {review ? <div className="reader-main"><ArticleBody post={post} /></div> : <ArticleBody post={post} sideOutline={post.format === 'guide'} />}
+          {review && <ReviewFacts review={review} />}
         </div>
         {post.tags?.length > 0 && <nav className="reading-column filter-list" aria-label="Article tags">{post.tags.map(tag=><Link key={tag} className="filter-chip" to={'/search?tag='+encodeURIComponent(tag)}>{tag}</Link>)}</nav>}
       </article>
