@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { formats } from '../../shared/formats.js';
+import { reviewKinds } from '../../shared/review.js';
 
 const seriesSchema = new mongoose.Schema({
   name: {type:String,required:true,maxlength:80},
@@ -7,8 +8,24 @@ const seriesSchema = new mongoose.Schema({
   part: {type:Number,required:true,min:1,max:9999,validate:Number.isInteger}
 },{_id:false});
 
+const score = { type:Number, min:0, max:10 };
+const reviewSchema = new mongoose.Schema({
+  kind: { type:String, enum:reviewKinds },
+  score,
+  verdict: String,
+  parts: { type:[new mongoose.Schema({ name:String, score },{_id:false})], default:undefined },
+  good: { type:[String], default:undefined },
+  bad: { type:[String], default:undefined },
+  platforms: String,
+  testedOn: String,
+  copy: String,
+},{_id:false});
+
 const editorialFields = {
   format: { type:String, enum:formats },
+  subject: { type:String, maxlength:100 },
+  checked: { type:String, maxlength:160 },
+  review: { type:reviewSchema, default:undefined },
   series: { type:seriesSchema, default:undefined },
   content: { type:String, required:true },
   seoTitle: { type:String, trim:true, maxlength:80 },

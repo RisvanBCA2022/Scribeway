@@ -18,6 +18,7 @@ export default function StoryTile({ post, lead = false }) {
       {summary && <p className="lead-summary">{summary}</p>}
       {lead && <ArticleMeta post={post} />}
     </div>
+    {typeof post.score === 'number' && <p className="tile-score">{post.score}<span className="sr-only"> out of 10</span></p>}
   </article>;
 }
 

@@ -2,8 +2,10 @@ import { articleShape } from '@/lib/articleShape';
 import { useState } from 'react';
 import { Eye } from 'lucide-react';
 import ArticleCover from './ArticleCover';
+import ReviewPanel from './ReviewPanel';
 import ReaderHeading from './ReaderHeading';
 import { Button } from './ui/button';
+import { articleMarkup } from '@/lib/articleMarkup';
 import { rootAttributes, usePreferences } from '@/lib/preferences';
 import themeStyles from '../theme.css?raw';
 import articleStyles from '../reading.css?raw';
@@ -15,9 +17,9 @@ export default function DraftPreview({ draft }) {
   const [open, setOpen] = useState(false);
   const { preferences } = usePreferences();
   const attributes = Object.entries(rootAttributes(preferences)).map(([name,value]) => name + '="' + value + '"').join(' ');
-  const html = '<!doctype html><html lang="en" ' + attributes + '><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy +
+  const html = !open ? '' : '<!doctype html><html lang="en" ' + attributes + '><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy +
     '"><link rel="stylesheet" href="' + fontUrl.replaceAll('&', '&amp;') + '"><style>' + themeStyles + articleStyles +
-    'body{margin:16px;background:var(--surface);color:var(--ink)}</style></head><body><div class="post-content">' + (draft.content || '') + '</div></body></html>';
+    'body{margin:16px;background:var(--surface);color:var(--ink)}</style></head><body><div class="post-content">' + articleMarkup(draft.content || '').html + '</div></body></html>';
 
   return (
     <section className="preview-area">
@@ -28,6 +30,7 @@ export default function DraftPreview({ draft }) {
         <p className="preview-note">Private preview. The published version applies the server’s formatting and media rules.</p>
         <ReaderHeading post={draft} preview />
         <ArticleCover post={draft} />
+        {draft.format === 'review' && draft.review && <ReviewPanel review={draft.review} />}
         <iframe sandbox="" title="Draft article body" srcDoc={html} />
       </section>}
     </section>

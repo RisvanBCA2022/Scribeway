@@ -9,15 +9,18 @@ import 'react-quill-new/dist/quill.snow.css';
 import { createPost, updatePost, fetchPost } from '@/actions/postActions';
 import { articleFormat, formatName, formats } from '@/lib/formats';
 import { topics, topicName } from '@/lib/topics';
+import { boxHandler } from '@/lib/editorBoxes';
+import ReviewFields from './ReviewFields';
 import MediaLibrary from './MediaLibrary';
 import ArticleCover from './ArticleCover';
 import DraftPreview from './DraftPreview';
 import { Button } from './ui/button';
 
-const editorModules = { table:true, toolbar: [
+const editorModules = { table:true, toolbar:{ container:[
   [{ header: [2, 3, false] }], ['bold', 'italic', 'underline'], ['blockquote', 'code-block'],
-  [{ list: 'ordered' }, { list: 'bullet' }], ['link', 'clean']
-] };
+  [{ list: 'ordered' }, { list: 'bullet' }, { list: 'check' }], [{ box:'note' }, { box:'spoiler' }], ['link', 'clean']
+], handlers:{ box:boxHandler } } };
+const boxLabels = { note:'Note', spoiler:'Spoiler' };
 
 function editableCopy(draft) {
   const copy = { ...draft };
@@ -67,8 +70,8 @@ export default function ArticleEditor({ id, source }) {
       if (!active) return;
       if (!post) setError('Article unavailable.');
       else if (source) {
-        const { content, category, format, tags, description, image, imageAlt, imageCredit } = post;
-        setDraft({ title:'Copy of ' + post.title, status:'draft', content, category, format, tags,
+        const { content, category, format, subject, checked, review, tags, description, image, imageAlt, imageCredit } = post;
+        setDraft({ title:'Copy of ' + post.title, status:'draft', content, category, format, subject, checked, review, tags,
           description, image, imageAlt, imageCredit });
         setNotice('Review the headline and shared images before saving this copy.');
       }
@@ -83,7 +86,8 @@ export default function ArticleEditor({ id, source }) {
     const toolbar = editor.current?.getEditor().getModule('toolbar')?.container;
     toolbar?.querySelectorAll('button').forEach(button => {
       const format = Array.from(button.classList).find(name => name.startsWith('ql-'))?.slice(3);
-      const labels = { 'code-block': 'Code block', blockquote:'Block quotation', bold: 'Bold', italic: 'Italic', underline: 'Underline', link: 'Insert link', clean: 'Clear formatting', list: button.value === 'ordered' ? 'Numbered list' : 'Bulleted list' };
+      if (format === 'box') { button.textContent = boxLabels[button.value]; button.setAttribute('aria-label',boxLabels[button.value] + ' box'); }
+      const labels = { 'code-block': 'Code block', blockquote:'Block quotation', bold: 'Bold', italic: 'Italic', underline: 'Underline', link: 'Insert link', clean: 'Clear formatting', list: { ordered:'Numbered list', bullet:'Bulleted list', check:'Checklist' }[button.value] };
       if (labels[format]) button.setAttribute('aria-label', labels[format]);
     });
   }, [ready]);
@@ -245,6 +249,16 @@ export default function ArticleEditor({ id, source }) {
         <small className="break-all">/posts/{draft.customSlug || 'generated-from-headline'} - fixed after first save</small>
       </label>}
       <label>Summary<textarea rows={2} maxLength={400} value={draft.description || ''} onChange={e=>change('description',e.target.value)} /></label>
+      {['review','guide','tutorial'].includes(draft.format) && <label>Subject (optional)
+        <input name="subject" maxLength={100} placeholder="The game, product or tool this is about"
+          value={draft.subject || ''} onChange={event=>change('subject',event.target.value)}/>
+        <small>Posts with the same subject link to each other.</small>
+      </label>}
+      {['guide','tutorial'].includes(draft.format) && <label>Checked against (optional)
+        <input name="checked" maxLength={160} placeholder="patch 1.2 on 20 December 2026"
+          value={draft.checked || ''} onChange={event=>change('checked',event.target.value)}/>
+      </label>}
+      {draft.format === 'review' && <ReviewFields value={draft.review} onChange={review=>change('review',review)}/>}
       <details className="editor-seo">
         <summary>Search and sharing</summary>
         <label>Page title<input maxLength={80} placeholder={draft.title || 'Use headline'}
@@ -258,6 +272,7 @@ export default function ArticleEditor({ id, source }) {
       <h2>Article body</h2><ReactQuill readOnly={saving || Boolean(recovery)} ref={editor} modules={editorModules} theme="snow" value={draft.content}
         onChangeSelection={range=>{if (range) insertion.current = range.index;}}
         onChange={(html, _delta, source) => { if (source === 'user') change('content', html); }}/>
+      <small>For a checklist item, put a bold name first and the hint after it. Spoiler lines stay hidden until opened. End the first one with a colon to name the box.</small>
       <label>Table actions<select name="table-action" defaultValue="" onChange={editTable}>
         <option value="">Choose a table action</option>
         <option value="insertTable">Insert a table (3 rows, 2 columns)</option>
@@ -296,7 +311,7 @@ export default function ArticleEditor({ id, source }) {
         const revision = [draft.previousRevision, ...(draft.olderRevisions || [])][event.target.value];
         if (!revision || (dirty && !window.confirm('Replace unsaved changes with this version?'))) return;
         setDraft(previous => ({ ...previous, title:revision.title, content:revision.content,
-          category:revision.category, format:articleFormat(revision.format), series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '',
+          category:revision.category, format:articleFormat(revision.format), subject:revision.subject || null, checked:revision.checked || null, review:revision.review || null, series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '',
           seoTitle:revision.seoTitle || '', seoDescription:revision.seoDescription || '',
           description:revision.description || '', featured:Boolean(revision.featured) }));
         setDirty(true); setNotice('Previous published copy loaded. Preview and save to apply it.');

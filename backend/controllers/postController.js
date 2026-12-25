@@ -1,5 +1,7 @@
 import { recordActivity } from './activity.js';
 import { seriesFields, seriesLinks } from '../utils/series.js';
+import { reviewFields, subjectField, checkedField } from '../utils/review.js';
+import { Progress } from './progress.js';
 import { errorHandler } from "../utils/errorHandler.js";
 import User from '../models/userModel.js';
 import Post from "../models/postModel.js";
@@ -37,6 +39,10 @@ function articleFields(body = {}) {
     if (!formats.includes(body.format)) throw errorHandler(400,'Choose a listed format.');
     fields.format = body.format;
   }
+  if (body.subject !== undefined) fields.subject = subjectField(body.subject);
+  if (body.checked !== undefined) fields.checked = checkedField(body.checked);
+  // Other formats never show a score, so do not publish one they still carry.
+  if (body.review !== undefined) fields.review = body.format === 'review' ? reviewFields(body.review) : null;
   if (body.series !== undefined) fields.series = seriesFields(body.series);
   if (body.tags !== undefined) {
     if (!Array.isArray(body.tags) || body.tags.length > 8 || body.tags.some(tag => typeof tag !== 'string' || tag.length > 40))
@@ -173,6 +179,7 @@ export const deletepost = async (req, res, next) => {
         
         const removed = await Post.findOneAndDelete({ _id:req.params.postId, ...(req.user.isAdmin ? {} : {userId:req.user.id}) });
         if (!removed) throw errorHandler(404,'Article unavailable.');
+        await Progress.deleteMany({postId:removed._id});
         await recordActivity(req.user,'article','deleted',removed._id);
         res.status(200).json('The post has been deleted')
     } catch (error) {
@@ -241,7 +248,7 @@ export const updatepost = async (req, res, next) => {
       // Keep the compatibility field and up to four earlier published snapshots.
       fields.olderRevisions = [existing.previousRevision, ...(existing.olderRevisions || [])]
         .filter(Boolean).slice(0, 4);
-      fields.previousRevision = Object.fromEntries(['title','content','category','format','series','tags','image','description','seoTitle','seoDescription','imageAlt','imageCredit','featured','updatedAt'].filter(key => existing[key] != null).map(key => [key,existing[key]]));
+      fields.previousRevision = Object.fromEntries(['title','content','category','format','subject','checked','review','series','tags','image','description','seoTitle','seoDescription','imageAlt','imageCredit','featured','updatedAt'].filter(key => existing[key] != null).map(key => [key,existing[key]]));
     }
     const updatePost = await Post.findOneAndUpdate(
       { ...filter, updatedAt: req.body.updatedAt || existing.updatedAt },

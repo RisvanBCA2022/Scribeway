@@ -13,13 +13,15 @@ export default function ReaderHeading({ post, preview = false }) {
     <header className="reader-lead" data-format={articleFormat(post.format)}><div className="reader-lead-copy"><div>
       <p className="tile-kind"><strong>{preview ? formatName(post.format) : <Link to={'/search?format=' + articleFormat(post.format)}>{formatName(post.format)}</Link>}</strong>{' '}
       {preview ? <span className="reader-section">{topicName(category)}</span> :
-        <Link className="reader-section" to={'/search?category=' + encodeURIComponent(category)}>{topicName(category)}</Link>}</p>
+        <Link className="reader-section" to={'/search?category=' + encodeURIComponent(category)}>{topicName(category)}</Link>}{' '}
+      {post.subject && <span className="reader-subject">{post.subject}</span>}</p>
       {post.series?.name && <div className="series-byline">
         {preview ? post.series.name : <Link to={'/search?'+new URLSearchParams({author:post.userId,series:post.series.name})}>{post.series.name}</Link>}
         {post.series.part && <span> / Part {post.series.part}</span>}
       </div>}
       <Heading>{post.title || 'Untitled draft'}</Heading>
       {(post.description || post.excerpt) && <p className="reader-intro">{post.description || post.excerpt}</p>}
+      {post.checked && <p className="reader-checked">Checked against {post.checked}</p>}
       <ArticleMeta post={post} readingTime showUpdated={!preview} />
     </div>{!preview && <FormatArt format={post.format} />}</div></header>
   );

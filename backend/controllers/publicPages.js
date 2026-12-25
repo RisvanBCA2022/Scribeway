@@ -1,10 +1,10 @@
 import { seriesLinks } from '../utils/series.js';
 import { featuredPage } from './discovery.js';
-import { articleMetadata } from '../../shared/articleMetadata.js';
+import { articleMetadata, articleSchema } from '../../shared/articleMetadata.js';
 import { readFile } from 'node:fs/promises';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
-import { cleanArticle, publicationOrigin, publishedArticles } from '../utils/publication.js';
+import { cleanArticle, withoutSpoilers, publicationOrigin, publishedArticles } from '../utils/publication.js';
 import { enabled as readershipEnabled } from './readership.js';
 import sanitizeHtml from 'sanitize-html';
 
@@ -39,11 +39,9 @@ export async function publicPage(req, res, next) {
     const author = /^[a-f0-9]{24}$/i.test(post.userId) ? await User.findById(post.userId).select('username').lean() : null;
     const byline = author?.username || 'Scribeway';
     const body = cleanArticle(post.content);
-    const {title,description,published,modified} = articleMetadata(post, plainText(body).slice(0, 180));
+    const {title,description,published} = articleMetadata(post, plainText(withoutSpoilers(body)).slice(0, 180));
     const url = new URL(articlePath(slug), origin).href;
-    const schema = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title,
-      author: { '@type': author ? 'Person' : 'Organization', name: byline }, datePublished: published,
-      dateModified: modified, image: post.image, mainEntityOfPage: url };
+    const schema = articleSchema(post, url, author?.username);
     const meta = '<meta name="description" content="' + escape(description) + '"><link rel="canonical" href="' + escape(url) + '">' +
       Object.entries({ 'og:type': 'article', 'og:title': title, 'og:description': description, 'og:url': url, 'og:image': post.image })
         .map(([key, value]) => '<meta property="' + key + '" content="' + escape(value) + '">').join('') +
@@ -52,7 +50,7 @@ export async function publicPage(req, res, next) {
     const links = await seriesLinks(post);
     const seriesNav = post.series ? '<nav aria-label="Series">'+escape(post.series.name)+' - Part '+post.series.part+
       [links.previous,links.next].filter(Boolean).map(item=>' <a href="'+articlePath(item.slug)+'">'+escape(item.title)+'</a>').join('')+'</nav>' : '';
-    const seed = { format:post.format, series:post.series, seriesLinks:links, seoTitle:post.seoTitle, seoDescription:post.seoDescription, userId:post.userId, _id:post._id, title:post.title, slug, tags:post.tags, category:post.category, image:post.image, imageAlt:post.imageAlt,
+    const seed = { format:post.format, subject:post.subject, checked:post.checked, review:post.review, series:post.series, seriesLinks:links, seoTitle:post.seoTitle, seoDescription:post.seoDescription, userId:post.userId, _id:post._id, title:post.title, slug, tags:post.tags, category:post.category, image:post.image, imageAlt:post.imageAlt,
       imageCredit:post.imageCredit, byline, description:post.description, createdAt:post.createdAt, updatedAt:post.updatedAt, publishedAt:published, measureReads:readershipEnabled() };
     const initial = '<script type="application/json" id="initial-article">' + JSON.stringify(seed).replaceAll('<', '\\u003c') + '</script>';
     res.send(renderShell(template, title + ' | Scribeway', meta,

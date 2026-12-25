@@ -12,6 +12,7 @@
   --danger: #A8261D;
   --danger-button: 4 71% 38%;
   --success: #1B6242;
+  --tick: #1B7048;
   --focus: var(--accent-ink);
   --radius: 0px;
   --head: "Bricolage Grotesque", system-ui, sans-serif;
@@ -36,6 +37,7 @@
   --danger: #FFB0A6;
   --danger-button: 4 60% 40%;
   --success: #9FD9BB;
+  --tick: #5FBF90;
 }
 /* Dim is a dark theme with less contrast, so <html> carries both classes. */
 .dim {

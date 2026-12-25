@@ -11,14 +11,20 @@ export function effectiveStatus(post, now = new Date()) {
     return 'published';
   return post.status ?? 'published';
 }
+const boxes = ['box-note', 'box-spoiler'];
+// Excerpts and descriptions must not give away what a spoiler box hides.
+// A cut-off snippet can end inside one, so an unclosed spoiler runs to the end.
+export const withoutSpoilers = html =>
+  html.replace(/<(p|li|h2|h3|blockquote)\b[^>]*\bbox-spoiler\b[^>]*>[\s\S]*?(?:<\/\1>|$)/g, '');
 export const cleanArticle = html => sanitizeHtml(html, {
   allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img', 's', 'u', 'sub', 'sup'],
   allowedAttributes: { a: ['href', 'title'], img: ['src', 'alt', 'width', 'height', 'loading', 'decoding'], pre: ['class'],
-    td: ['data-row'], th: ['scope', 'colspan', 'rowspan'],
-    p: ['class'], span: ['class'], li: ['class'] },
+    td: ['data-row'], th: ['scope', 'colspan', 'rowspan'], h2: ['class'], h3: ['class'], blockquote: ['class'],
+    p: ['class'], span: ['class'], li: ['class', { name:'data-list', values:['checked','unchecked'] }] },
   transformTags: { img: sanitizeHtml.simpleTransform('img', { loading:'lazy', decoding:'async' }) },
-  allowedClasses: { pre: ['ql-syntax'], p: ['ql-align-center', 'ql-align-right', 'ql-align-justify'],
-    span: ['ql-size-small', 'ql-size-large', 'ql-size-huge'], li: [/^ql-indent-[1-8]$/] },
+  allowedClasses: { pre: ['ql-syntax'], p: ['ql-align-center', 'ql-align-right', 'ql-align-justify', ...boxes],
+    h2: boxes, h3: boxes, blockquote: boxes,
+    span: ['ql-size-small', 'ql-size-large', 'ql-size-huge'], li: [/^ql-indent-[1-8]$/, ...boxes] },
   allowedSchemes: ['https', 'http', 'mailto'], allowProtocolRelative: false,
 });
 

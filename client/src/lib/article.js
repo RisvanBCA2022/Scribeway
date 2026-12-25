@@ -9,13 +9,20 @@ export function articleText(html = '') {
   ).body.textContent.replace(/\s+/g, ' ').trim();
 }
 
+// Spoiler boxes stay out of excerpts and descriptions.
+export function openText(html = '') {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('.box-spoiler').forEach(node => node.remove());
+  return doc.body.innerHTML;
+}
+
 export function articleExcerpt(post, max = 160) {
   if (post.description || post.excerpt) return truncate(post.description || post.excerpt, max);
-  const doc = new DOMParser().parseFromString(post.content || '', 'text/html');
+  const doc = new DOMParser().parseFromString(openText(post.content || ''), 'text/html');
   const lead = Array.from(doc.querySelectorAll('p'))
     .filter(paragraph => !paragraph.closest('blockquote, li, table, pre'))
     .map(paragraph => paragraph.textContent.replace(/\s+/g, ' ').trim()).find(Boolean);
-  return truncate(lead || articleText(post.content), max);
+  return truncate(lead || articleText(openText(post.content || '')), max);
 }
 
 function truncate(text,max) {

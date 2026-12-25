@@ -146,6 +146,29 @@ try {
   assert.equal(new Set([...first.comments,...last.comments].map(row=>row._id)).size,19);
   assert.equal((await request(thread)).length,20);
   console.log('Passed profile boundaries, equal timestamp pagination, concurrent insert and legacy thread.');
+  // Reviews, spoilers and checklist progress against real database updates.
+  const guide = await request('/api/post/create',author,'POST',{title:'Harbour lanterns',customSlug:'lanterns',status:'published',
+    format:'review',subject:'Hollow Tide',review:{kind:'game',score:8.5,good:['Tides']},
+    content:'<p class="box-spoiler">Hidden ending</p><p>Open text</p><h2>Harbour</h2><ul><li data-list="unchecked">Steps</li><li data-list="unchecked">Roof</li></ul>'},201);
+  const page = await request('/posts/lanterns');
+  assert.match(page,/"ratingValue":8.5/);
+  assert.ok(!page.slice(0,page.indexOf('</head>')).includes('Hidden ending'));
+  const card = (await request('/api/post/cards?subject=hollow%20tide')).posts[0];
+  assert.deepEqual([card.score,card.excerpt],[8.5,'Open text']);
+  const ticks = '/api/user/progress/'+guide._id;
+  await request(ticks,null,'PUT',{add:['a1'],total:3},401);
+  await request(ticks,reader,'PUT',{add:['$done'],total:3},400);
+  await Promise.all(['a1','b2','c3'].map(item=>request(ticks,reader,'PUT',{add:[item],total:3})));
+  await request(ticks,reader,'PUT',{remove:['b2'],total:3});
+  assert.deepEqual((await request(ticks,reader)).done.sort(),['a1','c3']);
+  assert.deepEqual((await request(ticks,other)).done,[]);
+  assert.deepEqual((await request('/api/user/progress',reader)).guides.map(row=>[row.slug,row.done,row.total]),[['lanterns',2,3]]);
+  await request('/api/post/updatepost/'+guide._id+'/'+author.user.id,author,'PUT',{...guide,status:'archived'});
+  assert.deepEqual((await request('/api/user/progress',reader)).guides,[]);
+  await request(ticks,reader,'PUT',{add:['b2'],total:3},404);
+  await request('/api/post/deletepost/'+guide._id+'/'+author.user.id,author,'DELETE');
+  assert.deepEqual((await request(ticks,reader)).done,[]);
+  console.log('Passed review markup, spoiler-free excerpts, concurrent ticks and progress privacy.');
   await request('/api/post/sections');
   await withChrome(async ({call,evaluate,waitFor})=>{
     async function fill(selector,value) {

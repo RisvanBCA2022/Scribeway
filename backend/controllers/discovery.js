@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 import sanitizeHtml from 'sanitize-html';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
-import { publishedArticles, publicationOrigin } from '../utils/publication.js';
+import { publishedArticles, publicationOrigin, withoutSpoilers } from '../utils/publication.js';
 import { sections, editorialSection, sectionCategories } from '../../shared/topics.js';
 import { articleFormat, formats } from '../../shared/formats.js';
 import { errorHandler } from '../utils/errorHandler.js';
@@ -85,6 +85,11 @@ export async function listCards(req, res, next) {
       if (!formats.includes(req.query.format)) throw errorHandler(400,'Unknown format.');
       match.format = req.query.format === 'article' ? {$in:[null,'article']} : req.query.format;
     }
+    if (req.query.subject !== undefined) {
+      if (typeof req.query.subject !== 'string' || !req.query.subject.trim() || req.query.subject.length > 100)
+        throw errorHandler(400,'Invalid subject.');
+      match.subject = { $regex:'^' + req.query.subject.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options:'i' };
+    }
     if (category) match.category = { $in: sectionCategories(category) };
     if (searchTerm.trim()) {
       const escaped = searchTerm.trim().slice(0,120).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -109,7 +114,7 @@ export async function listCards(req, res, next) {
     }
     const posts = await Post.aggregate([
       ...page,
-      { $project: { title:1, slug:1, format:1, series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
+      { $project: { title:1, slug:1, format:1, score:'$review.score', series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
         snippet: { $substrCP: ['$content', 0, 2500] } } }
     ]);
     const ids = posts.map(p => p.userId).filter(id => /^[a-f0-9]{24}$/i.test(id));
@@ -117,9 +122,9 @@ export async function listCards(req, res, next) {
     const names = new Map(authors.map(author => [String(author._id), author.username]));
     // Only return a public profile when this page contains that author's live work.
     const author = match.userId && authors.find(item => String(item._id) === match.userId);
-    res.json({ ...(author && {author}), posts: posts.map(({ userId, snippet, ...card }) => ({
+    res.json({ ...(author && {author}), posts: posts.map(({ userId, snippet:raw, ...card }) => { const snippet = withoutSpoilers(raw); return {
       ...card, byline: names.get(userId) || 'Scribeway', excerpt: plain(snippet.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || snippet).slice(0, 300)
-    })) });
+    }; }) });
   } catch (err) { next(err); }
 }
 

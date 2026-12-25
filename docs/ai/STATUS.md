@@ -1,6 +1,6 @@
 # Current handoff
 
-Phase 1 of the Blocks redesign is built from the [design](../superpowers/specs/2026-12-25-blocks-redesign-design.md) and [plan](../superpowers/plans/2026-12-25-blocks-redesign.md). Backend tests, lint, the client build, `test:release` and `features-check` passed on Node 22 against temporary databases. The optional restore drill was not run. Still to do: choose formats for existing posts. Scores, checklists and other review or guide features are phase 2.
+Phases 1 and 2 of the Blocks redesign are built: the [look, formats and reading settings](../superpowers/specs/2026-12-25-blocks-redesign-design.md) and [reviews and guides](../superpowers/specs/2026-12-25-reviews-and-guides-design.md). Backend tests, lint, the client build, `test:release` and `features-check` passed on Node 22 against temporary databases. The optional restore drill was not run. Existing posts still need formats chosen. A page explaining the review scale needs the owner's words. Next is phase 3: server-rendered format, topic and author pages, and longer comments with replies.
 
 ## Earlier work
 

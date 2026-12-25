@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import ContinueGuides from '@/components/ContinueGuides';
 import StoryTile from '@/components/StoryTile';
 import { articlePath, displayDate } from '@/lib/article';
 import { articleFormat, formatName } from '@/lib/formats';
@@ -56,15 +57,16 @@ export default function Home() {
                 return <li key={post._id}>
                   <span className="latest-format"><span className="swatch" data-format={articleFormat(post.format)} aria-hidden="true" />{formatName(post.format)}</span>
                   <Link to={articlePath(post.slug)}>{post.title}</Link>
-                  <span className="latest-topic">{topicName(post.category)}</span>
+                  <span className="latest-topic">{typeof post.score === 'number' && <strong>{post.score}<span className="sr-only"> out of 10</span></strong>} {topicName(post.category)}</span>
                   <time dateTime={published}>{displayDate(published)}</time>
                 </li>;
               })}</ul>
             </section>}
+            <div className="home-side"><ContinueGuides />
             {topics.length > 0 && <section aria-labelledby="topics-heading">
               <div className="section-heading"><h2 id="topics-heading">Topics</h2></div>
               <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={'/search?category=' + encodeURIComponent(topic)}>{topicName(topic)}</Link></li>)}</ul>
-            </section>}
+            </section>}</div>
           </div>}
         </>}
     </main>
