@@ -7,8 +7,9 @@ import { articleMetadata, articleSchema } from '../../shared/articleMetadata.js'
 import { readFile } from 'node:fs/promises';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
-import { cleanArticle, withoutSpoilers, publicationOrigin, publishedArticles } from '../utils/publication.js';
+import { cleanArticle, withoutBareLinks, withoutSpoilers, publicationOrigin, publishedArticles } from '../utils/publication.js';
 import { publicSite } from '../utils/site.js';
+import { scoringPage } from '../../shared/site.js';
 import { enabled as readershipEnabled } from './readership.js';
 import sanitizeHtml from 'sanitize-html';
 
@@ -42,6 +43,20 @@ export async function appPage(status, res) {
 }
 const link = (href, text, rel) => '<a href="' + escape(href) + '"' + (rel ? ' rel="' + rel + '"' : '') + '>' + escape(text) + '</a>';
 const pageSize = 9;
+
+export async function howWeScore(req, res, next) {
+  try {
+    const page = scoringPage(publicSite());
+    if (!page) return await appPage(404, res);
+    const url = publicationOrigin() + page.path;
+    const meta = '<meta name="description" content="' + escape(page.description) + '"><link rel="canonical" href="' + escape(url) + '">' +
+      Object.entries({ 'og:type':'website', 'og:title':page.title, 'og:description':page.description, 'og:url':url })
+        .map(([key, content]) => '<meta property="' + key + '" content="' + escape(content) + '">').join('');
+    res.set('Cache-Control', 'no-cache');
+    res.send(renderShell(await readTemplate(), pageTitle(page.title), meta,
+      '<main class="publication-about"><h1>' + escape(page.title) + '</h1><p class="whitespace-pre-line">' + escape(publicSite().scoring) + '</p></main>'));
+  } catch (error) { next(error); }
+}
 
 export async function listingPage(req, res, next) {
   try {
@@ -98,7 +113,7 @@ export async function publicPage(req, res, next) {
     const author = /^[a-f0-9]{24}$/i.test(post.userId) ? await User.findById(post.userId).select('username').lean() : null;
     const byline = author?.username || publicSite().name;
     const body = cleanArticle(post.content);
-    const {title,description,published} = articleMetadata(post, plainText(withoutSpoilers(body)).slice(0, 180));
+    const {title,description,published} = articleMetadata(post, plainText(withoutBareLinks(withoutSpoilers(body))).slice(0, 180));
     const url = new URL(articlePath(slug), origin).href;
     const schema = articleSchema(post, url, author?.username, publicSite().name);
     const meta = '<meta name="description" content="' + escape(description) + '"><link rel="canonical" href="' + escape(url) + '">' +

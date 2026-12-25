@@ -12,6 +12,9 @@ export function effectiveStatus(post, now = new Date()) {
   return post.status ?? 'published';
 }
 const boxes = ['box-note', 'box-spoiler'];
+// A line that is only a web address is usually a video, which reads badly in a summary.
+export const withoutBareLinks = html =>
+  html.replace(/<p\b[^>]*>\s*(?:<a\b[^>]*>\s*)?https?:\/\/[^\s<]+\s*(?:<\/a>\s*)?<\/p>/gi, '');
 // Excerpts and descriptions must not give away what a spoiler box hides.
 // A cut-off snippet can end inside one, so an unclosed spoiler runs to the end.
 export const withoutSpoilers = html =>
@@ -22,7 +25,7 @@ export const cleanArticle = html => sanitizeHtml(html, {
     td: ['data-row'], th: ['scope', 'colspan', 'rowspan'], h2: ['class'], h3: ['class'], blockquote: ['class'],
     p: ['class'], span: ['class'], li: ['class', { name:'data-list', values:['checked','unchecked'] }] },
   transformTags: { img: sanitizeHtml.simpleTransform('img', { loading:'lazy', decoding:'async' }) },
-  allowedClasses: { pre: ['ql-syntax'], p: ['ql-align-center', 'ql-align-right', 'ql-align-justify', ...boxes],
+  allowedClasses: { pre: ['ql-syntax'], p: ['ql-align-center', 'ql-align-right', 'ql-align-justify', 'box-gallery', ...boxes],
     h2: boxes, h3: boxes, blockquote: boxes,
     span: ['ql-size-small', 'ql-size-large', 'ql-size-huge'], li: [/^ql-indent-[1-8]$/, ...boxes] },
   allowedSchemes: ['https', 'http', 'mailto'], allowProtocolRelative: false,

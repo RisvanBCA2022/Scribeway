@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const preferencesSchema = new mongoose.Schema({ theme:String, font:String, size:Number, width:String }, { _id:false });
 
+const writeRequestSchema = new mongoose.Schema({ message:{type:String,maxlength:500}, askedAt:Date, declinedAt:Date }, { _id:false });
+
 const userSchema = new mongoose.Schema({
     bio: { type:String, trim:true, maxlength:300 },
     bookmarks: { type:[mongoose.Schema.Types.ObjectId], select:false, default:undefined },
@@ -24,6 +26,9 @@ const userSchema = new mongoose.Schema({
     resetRequestedAt:{type:Date,select:false},
     resetExpires:{type:Date,select:false},
     creatorApproved: { type:Boolean, default:false },
+    // Unset for writers approved before review existed, who publish directly.
+    reviewPosts: Boolean,
+    writeRequest: { type:writeRequestSchema, default:undefined },
     sessionVersion: { type: Number, default: 0 },
     linkedPasswordVerified: { type: Boolean, default: false, select: false },
     googleUid: { type: String, unique: true, sparse: true },

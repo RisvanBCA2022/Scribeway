@@ -8,6 +8,8 @@ import { ownerEmail } from '../utils/site.js';
 import { readingList, changeBookmark } from '../controllers/readingList.js';
 import { readPreferences, savePreferences } from '../controllers/preferences.js';
 import { listProgress, readProgress, saveProgress } from '../controllers/progress.js';
+import { askToWrite, declineRequest, listRequests, withdrawRequest } from '../controllers/writeRequests.js';
+import { clearNotices, countNotices, listNotices, notify, readNotices } from '../controllers/notifications.js';
 import { requestLimit } from '../utils/requestLimit.js';
 const router = express.Router()
 const bookmarkLimit = requestLimit(90,60000);
@@ -19,15 +21,37 @@ router.put('/preferences',verifyToken,requestLimit(60,60000),savePreferences);
 router.get('/progress',verifyToken,listProgress);
 router.get('/progress/:postId',verifyToken,readProgress);
 router.put('/progress/:postId',verifyToken,requestLimit(120,60000),saveProgress);
+router.post('/write-request',verifyToken,requestLimit(10,60000),askToWrite);
+router.delete('/write-request',verifyToken,withdrawRequest);
+router.get('/write-requests',verifyToken,checkSuperAdmin,listRequests);
+router.post('/write-requests/:userId/decline',verifyToken,checkSuperAdmin,declineRequest);
+router.get('/notifications',verifyToken,listNotices);
+router.get('/notifications/count',verifyToken,countNotices);
+router.post('/notifications/read',verifyToken,requestLimit(60,60000),readNotices);
 router.get('/activity',verifyToken,checkSuperAdmin,listActivity);
 router.put('/creator/:userId',verifyToken,checkRole('admin'),async (req,res,next) => {
   try {
     if (typeof req.body.approved !== 'boolean') return res.status(400).json({message:'Choose grant or revoke.'});
-    const target = await User.findOneAndUpdate({_id:req.params.userId,email:{$ne:ownerEmail()}},{ $set:{creatorApproved:req.body.approved} });
+    const {approved,direct} = req.body;
+    if (direct !== undefined && typeof direct !== 'boolean') return res.status(400).json({message:'Choose review or direct publishing.'});
+    const account = {_id:req.params.userId,email:{$ne:ownerEmail()}};
+    // New writers start with review unless the owner says otherwise.
+    const changed = await User.findOneAndUpdate({...account,creatorApproved:approved ? {$ne:true} : true},
+      approved ? {$set:{creatorApproved:true,reviewPosts:direct !== true},$unset:{writeRequest:1}} : {$set:{creatorApproved:false}},{returnDocument:'after'});
+    if (changed) await recordActivity(req.user,'creator',approved ? 'granted' : 'revoked',changed._id);
+    if (changed && approved) {
+      await clearNotices({kind:'request',actor:changed._id});
+      await notify(changed._id,'accepted',{actor:req.user.id});
+    }
+    const target = changed || await User.findOne(account);
     if (!target) return res.status(404).json({message:'Account unavailable.'});
-    if (Boolean(target.creatorApproved) !== req.body.approved)
-      await recordActivity(req.user,'creator',req.body.approved ? 'granted' : 'revoked',target._id);
-    res.json({approved:req.body.approved});
+    if (!changed && approved && direct !== undefined && (target.reviewPosts !== true) !== direct) {
+      const switched = await User.findOneAndUpdate({...account,creatorApproved:true},{$set:{reviewPosts:!direct}},{returnDocument:'after'});
+      if (!switched) return res.status(409).json({message:'Access changed. Reload the list.'});
+      target.reviewPosts = switched.reviewPosts;
+      await recordActivity(req.user,'creator',direct ? 'trusted' : 'reviewed',target._id);
+    }
+    res.json({approved,direct:approved && target.reviewPosts !== true});
   } catch(error) { next(error); }
 });
 

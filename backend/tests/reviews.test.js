@@ -9,7 +9,7 @@ import { Progress, listProgress, readProgress, saveProgress } from '../controlle
 import { cleanArticle, publishedArticles, withoutSpoilers } from '../utils/publication.js';
 import { articleSchema } from '../../shared/articleMetadata.js';
 
-const user = { id:'111111111111111111111111', role:'creator' };
+const user = { id:'111111111111111111111111', role:'creator', canPublish:true };
 const postId = '222222222222222222222222';
 const body = { title:'A story', content:'<p>Body</p>', format:'review' };
 const review = { kind:'game', score:8.5, verdict:'Great, with patience', parts:[{name:'World',score:9.5}],

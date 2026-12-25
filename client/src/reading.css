@@ -50,6 +50,36 @@
 .post-content .ql-size-huge { font-size: 1.65em; }
 .post-content [class^="ql-indent-"] { margin-inline-start: 1em; }
 
+/* Pictures, galleries and videos */
+.zoom { display: block; max-width: 100%; margin: 1em auto; cursor: zoom-in; }
+.zoom img { margin: 0 auto; }
+.zoom.sized img { width: 100%; }
+.zoom:focus-visible, .video-play:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(45%, 200px), 1fr)); gap: 8px; margin: 1.4em 0; }
+.gallery .zoom { width: 100%; margin: 0; }
+.gallery .zoom img { width: 100%; height: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.post-content .video { margin: 1.4em 0; }
+.post-content .video.tall { max-width: 340px; margin-inline: auto; }
+.video :is(iframe, video, .video-play) { display: block; width: 100%; aspect-ratio: 16/9; border: 0; background: #15171C; }
+.video.tall :is(iframe, .video-play) { aspect-ratio: 9/16; }
+.video .video-play { position: relative; background-position: center; background-size: cover; cursor: pointer; }
+.play-mark { position: absolute; inset: 50% auto auto 50%; padding: .5em 1.2em; background: #FFC53D; color: #15171C; font-weight: 800; transform: translate(-50%, -50%); }
+.video figcaption { margin-top: .4em; font-size: .8em; }
+@media (max-width: 520px) {
+  .zoom.sized { width: 100% !important; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery .zoom:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Code colours */
+.post-content { --code-word: #8A1F6B; --code-text: #1B6242; --code-number: #8F3E00; }
+.dark .post-content { --code-word: #F5BCD3; --code-text: #B2E3C9; --code-number: #FFD27A; }
+.post-content :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-name, .hljs-tag) { color: var(--code-word); }
+.post-content :is(.hljs-string, .hljs-regexp, .hljs-addition) { color: var(--code-text); }
+.post-content :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-variable, .hljs-template-variable) { color: var(--code-number); }
+.post-content :is(.hljs-title, .hljs-attr, .hljs-attribute, .hljs-built_in, .hljs-type, .hljs-selector-class) { color: var(--accent-ink); }
+.post-content .hljs-comment { color: var(--muted-ink); font-style: italic; }
+
 /* Notes, spoilers and checklists */
 .meter { appearance: none; display: block; width: 100%; height: 10px; border: 0; background: var(--rule); color: var(--meter, var(--ink)); }
 .meter::-webkit-progress-bar { background: var(--rule); }

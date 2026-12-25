@@ -25,7 +25,9 @@ export default function StoryList({ query, start = null, initial, onAuthor, empt
     request.delete('after');
     request.delete('featured');
     if (!formats.includes(request.get('format'))) request.delete('format');
-    if (after) request.set('after',after);
+    // Best matches have no date to continue from, so they continue from a position.
+    const ranked = request.get('sort') === 'relevance';
+    if (after) request.set(ranked ? 'startIndex' : 'after',after);
     request.set('limit', String(pageSize + 1));
     async function load() {
       try {
@@ -60,7 +62,8 @@ export default function StoryList({ query, start = null, initial, onAuthor, empt
     {!busy && !error && more && <div className="pagination-row"><Button variant="outline" onClick={() => {
       const last = stories.at(-1);
       setBusy(true);
-      setAfter(new URLSearchParams(query).has('series') ? String(last.series.part) : new Date(last.publishedAt || last.createdAt).getTime()+'-'+last._id);
+      const request = new URLSearchParams(query);
+      setAfter(request.get('sort') === 'relevance' ? String(stories.length) : request.has('series') ? String(last.series.part) : new Date(last.publishedAt || last.createdAt).getTime()+'-'+last._id);
     }}>Load more stories</Button></div>}
   </>;
 }

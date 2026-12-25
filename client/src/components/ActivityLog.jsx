@@ -5,7 +5,8 @@ const filters = { all:'All activity', article:'Articles', creator:'Creator acces
 const actions = {
   created:'Created draft', published:'Published article', scheduled:'Scheduled publication',
   archived:'Archived article', unpublished:'Moved to draft', updated:'Edited article',
-  granted:'Granted access', revoked:'Revoked access', edited:'Edited comment'
+  granted:'Granted access', revoked:'Revoked access', edited:'Edited comment',
+  submitted:'Submitted for review', returned:'Sent back', trusted:'Allowed direct publishing', reviewed:'Required review', declined:'Declined write request'
 };
 
 export default function ActivityLog() {

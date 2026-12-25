@@ -49,6 +49,7 @@ export function DropdownMenuCheckboxes() {
         <DropdownMenuItem asChild>
           <Link to={`/dashboard?tab=profile`}>Profile</Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/settings">Reading settings</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/dashboard?tab=saved">Reading list</Link></DropdownMenuItem>
         {(currentUser.isAdmin || currentUser.role==='creator') && <><DropdownMenuItem asChild><Link to="/dashboard?tab=posts">Articles</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/create-post">Write an article</Link></DropdownMenuItem></>}

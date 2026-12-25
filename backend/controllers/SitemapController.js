@@ -5,12 +5,16 @@ import Post from "../models/postModel.js";
 import { formats, articleFormat } from '../../shared/formats.js';
 import { editorialSection } from '../../shared/topics.js';
 import { authorPath, formatPath, topicPath } from '../../shared/listings.js';
+import { scoringPage } from '../../shared/site.js';
+import { publicSite } from '../utils/site.js';
 import User from '../models/userModel.js';
 import { publishedArticles, publicationOrigin } from '../utils/publication.js';
 
 export const generateSitemap = async (req, res) => {
   try {
     const urls = [{ url: "/" }];
+    const scoring = scoringPage(publicSite());
+    if (scoring) urls.push({ url: scoring.path });
     const posts = await Post.find(publishedArticles, "slug publishedAt updatedAt createdAt format category userId").exec();
 
     posts.forEach((post) => {

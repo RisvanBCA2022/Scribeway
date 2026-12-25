@@ -1,9 +1,12 @@
+import { Link } from 'react-router-dom';
+import { useSite } from '@/lib/site';
 import { reviewShape } from '@/lib/articleShape';
 import { hasScore } from '../../../shared/review.js';
 
 const facts = [['platforms','Platforms'],['testedOn','Tested on'],['copy','Copy']];
 
 export default function ReviewPanel({ review }) {
+  const { scoring } = useSite();
   const points = [['good','Good'],['bad','Not so good']].map(([key,label]) => [label,(review[key] || []).filter(item => item.trim())])
     .filter(([,items]) => items.length);
   const parts = (review.parts || []).filter(part => part.name && typeof part.score === 'number');
@@ -14,6 +17,7 @@ export default function ReviewPanel({ review }) {
       {hasScore(review) && <p className="review-score"><span>{review.score}</span> <small>out of 10</small></p>}
       {review.verdict && <p className="review-line">{review.verdict}</p>}
     </div>}
+    {scoring && hasScore(review) && <p className="review-method"><Link to="/how-we-score">How we score</Link></p>}
     {parts.length > 0 && <ul className="review-parts">{parts.map((part,index) => <li key={index}>
       <span id={'review-part-'+index}>{part.name}</span><strong>{part.score}</strong>
       <progress className="meter" max={10} value={part.score} aria-labelledby={'review-part-'+index}/>

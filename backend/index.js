@@ -6,8 +6,8 @@ import path from 'path';
 import { feed } from './controllers/discovery.js';
 import { formats } from '../shared/formats.js';
 import { formatPath } from '../shared/listings.js';
-import { appPage, listingPage, publicPage } from './controllers/publicPages.js';
-import { readSite, updateSite } from './controllers/site.js';
+import { appPage, howWeScore, listingPage, publicPage } from './controllers/publicPages.js';
+import { checkStorage, readSite, readStorage, updateSite } from './controllers/site.js';
 import { requestLimit } from './utils/requestLimit.js';
 import { checkSuperAdmin, verifyToken } from './utils/verifyUser.js';
 import { publicationOrigin } from './utils/publication.js';
@@ -63,6 +63,8 @@ app.use('/api/post',postRoutes)
 app.use('/api/comment',commentRoutes)
 app.get('/api/site',readSite)
 app.put('/api/site',verifyToken,checkSuperAdmin,requestLimit(30,60000),updateSite)
+app.get('/api/site/images',verifyToken,checkSuperAdmin,readStorage)
+app.post('/api/site/images/test',verifyToken,checkSuperAdmin,requestLimit(6,60000),checkStorage)
 app.use('/',sitmapRoutes)
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Unknown API route' }))
 
@@ -70,6 +72,7 @@ app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nAllow
 app.get('/feed.xml', feed);
 app.get('/', publicPage);
 app.get('/posts/:slug', publicPage);
+app.get('/how-we-score', howWeScore);
 app.get(formats.map(formatPath), listingPage);
 app.get(['/topics/:topic','/authors/:author'], listingPage);
 app.get('/projects', (req, res) => res.redirect('/'));

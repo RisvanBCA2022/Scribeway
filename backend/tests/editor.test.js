@@ -6,7 +6,7 @@ import Post from '../models/postModel.js';
 import { createpost, updatepost, workspacePosts } from '../controllers/postController.js';
 import { effectiveStatus, publishedArticles } from '../utils/publication.js';
 
-const user = { id:'111111111111111111111111', role:'creator' };
+const user = { id:'111111111111111111111111', role:'creator', canPublish:true };
 const params = { userId:user.id, postId:'222222222222222222222222' };
 const body = { title:'A story', content:'<p>Body</p>', featured:true };
 const response = { status() { return this; }, json(value) { this.value = value; } };
@@ -73,7 +73,7 @@ test('compact workspace filters preserve author scope and omit large private fie
   t.mock.method(Post,'find',query=>{
     scopes.push(query.$and[0]);
     const chain = {
-      select(fields) { assert.equal(fields,'title slug category format status publishedAt updatedAt workingCopy.savedAt'); return this; },
+      select(fields) { assert.equal(fields,'title slug category format status publishedAt updatedAt userId reviewNote workingCopy.savedAt workingCopy.submittedAt'); return this; },
       sort:()=>chain, skip:()=>chain, limit:()=>chain, lean:async()=>[]
     };
     return chain;

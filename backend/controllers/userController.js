@@ -1,5 +1,6 @@
 import { errorHandler } from "../utils/errorHandler.js";
 import Post from '../models/postModel.js';
+import { clearNotices } from './notifications.js';
 import { Progress } from './progress.js';
 import bcryptjs from "bcryptjs";
 import User from "../models/userModel.js";
@@ -84,6 +85,7 @@ export const deleteuser = async (req, res, next) => {
     if (await Post.exists({userId:target.id})) return next(errorHandler(409,'Remove your articles or contact the publisher before deleting this account.'));
     await target.deleteOne();
     await Progress.deleteMany({userId:target.id});
+    await clearNotices({$or:[{user:target._id},{actor:target._id}]});
     res.status(200).json("User has been deleted");
   } catch (error) {
     next(error);

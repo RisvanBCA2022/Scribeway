@@ -1,6 +1,8 @@
 // Turns stored article HTML into the reader's version: heading links, copy
 // buttons, note and spoiler boxes, and checklists that can be ticked.
 
+import { videoFrom } from './video';
+
 // A short stable id, so ticks survive reordering and new items.
 function itemId(text) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -94,6 +96,59 @@ function buildChecklists(doc, headings) {
   });
 }
 
+function enlargeImages(doc) {
+  for (const line of doc.querySelectorAll('p.box-gallery')) {
+    const pictures = Array.from(line.children);
+    if (pictures.length < 2 || tidy(line.textContent) || pictures.some(node => node.tagName !== 'IMG')) { line.classList.remove('box-gallery'); continue; }
+    const gallery = element(doc,'div','gallery');
+    gallery.setAttribute('role','group');
+    gallery.setAttribute('aria-label','Gallery, ' + pictures.length + ' images');
+    gallery.append(...pictures);
+    line.replaceWith(gallery);
+  }
+  for (const image of doc.querySelectorAll('img')) {
+    if (image.closest('a,label,button,table,h1,h2,h3,h4,h5,h6')) continue;
+    const button = element(doc,'button','zoom');
+    button.type = 'button';
+    button.dataset.zoom = '';
+    button.setAttribute('aria-label','Enlarge image' + (image.alt ? ': ' + image.alt : ''));
+    const width = image.getAttribute('width');
+    if (/^(33|50)%$/.test(width || '')) { button.style.width = width; image.removeAttribute('width'); button.classList.add('sized'); }
+    image.replaceWith(button);
+    button.append(image);
+  }
+}
+
+// A line that holds only a video address becomes a player. Named links stay links.
+function addVideos(doc) {
+  for (const line of doc.querySelectorAll('p,body > a')) {
+    const text = tidy(line.textContent);
+    if (!/^https?:\/\/\S+$/.test(text) || line.querySelector('img')) continue;
+    const link = line.tagName === 'A' ? line : line.querySelector('a');
+    const video = videoFrom(link ? link.getAttribute('href') || '' : text);
+    if (!video) continue;
+    const figure = element(doc,'figure','video' + (video.tall ? ' tall' : ''));
+    if (video.file) {
+      const player = Object.assign(doc.createElement('video'),{ controls:true, preload:'metadata', src:video.file });
+      player.setAttribute('playsinline','');
+      figure.append(player);
+    } else {
+      const button = element(doc,'button','video-play');
+      button.type = 'button';
+      button.dataset.video = video.embed;
+      button.dataset.name = video.name;
+      button.setAttribute('aria-label','Play ' + video.name + ' video');
+      if (video.poster) button.style.backgroundImage = 'url("' + video.poster + '")';
+      button.append(Object.assign(element(doc,'span','play-mark'),{ textContent:'Play' }));
+      figure.append(button);
+    }
+    const caption = doc.createElement('figcaption');
+    caption.append(Object.assign(doc.createElement('a'),{ href:video.page, textContent:video.file ? 'Open the video file' : 'Watch on ' + video.name }));
+    figure.append(caption);
+    line.replaceWith(figure);
+  }
+}
+
 export function articleMarkup(html) {
   const doc = new DOMParser().parseFromString(html,'text/html');
   groupBoxes(doc);
@@ -109,6 +164,8 @@ export function articleMarkup(html) {
     return { id,title,items:[] };
   });
   const checklists = buildChecklists(doc,headings);
+  enlargeImages(doc);
+  addVideos(doc);
   doc.querySelectorAll('pre').forEach(node => {
     const button = element(doc,'button','copy-code text-action');
     button.type = 'button';

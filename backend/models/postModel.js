@@ -41,6 +41,7 @@ const editorialFields = {
 const workingCopySchema = new mongoose.Schema({
   ...editorialFields,
   savedAt: {type:Date,default:Date.now},
+  submittedAt: Date,
   title: {type:String,required:true},
   category: String,
   image: String,
@@ -53,7 +54,9 @@ const postSchema = new mongoose.Schema(
     workingCopy: { type:workingCopySchema, select:false },
     olderRevisions: { type: [mongoose.Schema.Types.Mixed], select: false, default: undefined },
     previousRevision: { type: mongoose.Schema.Types.Mixed, select: false },
-    status: { type: String, enum: ['draft', 'published', 'scheduled', 'archived'], default: 'published' },
+    // The owner's private note when a submission is sent back.
+    reviewNote: { type:String, maxlength:1000, select:false },
+    status: { type: String, enum: ['draft', 'pending', 'published', 'scheduled', 'archived'], default: 'published' },
     userId: {
       type: String,
       required: true,

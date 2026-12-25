@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { Textarea } from './ui/textarea';
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
-import { getDownloadURL } from 'firebase/storage';
 import { startImageUpload } from '@/lib/uploadImage';
 import toast from "react-hot-toast";
 import { CircularProgressbar } from "react-circular-progressbar";
@@ -37,34 +36,17 @@ const DashBoardProfile = () => {
 
   const uploadImage = async (imageFile) => {
     setImageFileUploading(true);
-    let uploadTask;
     try {
-      ({ task:uploadTask } = await startImageUpload(imageFile,'avatars',currentUser));
+      const task = await startImageUpload(imageFile, 'avatars', currentUser, setImageFileUploadProgress);
+      const url = await task.done;
+      setImageFileUrl(url);
+      setFormData(previous => ({ ...previous, profilePicture: url }));
     } catch (error) {
-      toast.error(error.message); setImageFileUploading(false); return;
+      toast.error(error.message || 'Could not upload your profile picture.');
+      setImageFileUploadProgress(null);
+    } finally {
+      setImageFileUploading(false);
     }
-    uploadTask.on(
-      "state_changed",
-      (snapshot) => {
-        const progress =
-          (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-
-        setImageFileUploadProgress(progress.toFixed(0));
-      },
-      () => {
-        toast.error("Could not upload your profile picture.");
-        setImageFileUploadProgress(null);
-        setImageFileUrl(null);
-        setImageFileUploading(false);
-      },
-      () => {
-        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-          setImageFileUrl(downloadURL);
-          setFormData(previous => ({ ...previous, profilePicture: downloadURL }));
-          setImageFileUploading(false);
-        }).catch(() => { toast.error('Could not load your uploaded picture.'); setImageFileUploading(false); });
-      }
-    );
   };
 
   const handleChange = (e) => {

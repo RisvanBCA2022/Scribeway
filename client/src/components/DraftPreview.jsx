@@ -27,7 +27,7 @@ export default function DraftPreview({ draft }) {
         <Eye size={16} className="mr-2" aria-hidden="true" />{open ? 'Close preview' : 'Preview article'}
       </Button>
       {open && <section className="draft-preview" aria-label="Private article preview">
-        <p className="preview-note">Private preview. The published version applies the server’s formatting and media rules.</p>
+        <p className="preview-note">Private preview. The published version applies the server’s formatting and media rules. Videos, enlarged images and code colours work after publishing.</p>
         <ReaderHeading post={draft} preview />
         <ArticleCover post={draft} />
         {draft.format === 'review' && draft.review && <ReviewPanel review={draft.review} />}

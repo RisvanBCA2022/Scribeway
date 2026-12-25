@@ -2,7 +2,6 @@ import T from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { getDownloadURL } from 'firebase/storage';
 import { startImageUpload } from '@/lib/uploadImage';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -10,16 +9,21 @@ import { createPost, updatePost, fetchPost } from '@/actions/postActions';
 import { articleFormat, formatName, formats } from '@/lib/formats';
 import { topics, topicName } from '@/lib/topics';
 import { boxHandler } from '@/lib/editorBoxes';
+import { imageAt, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
+import { imageTypes, maxPickedMB } from '@/lib/shrinkImage';
 import ReviewFields from './ReviewFields';
 import MediaLibrary from './MediaLibrary';
+import { ImageOptions, VideoLink } from './EditorMedia';
+import ReviewDecision from './ReviewDecision';
 import ArticleCover from './ArticleCover';
 import DraftPreview from './DraftPreview';
 import { Button } from './ui/button';
 
-const editorModules = { table:true, toolbar:{ container:[
+const maxImages = 12;
+const toolbarRows = [
   [{ header: [2, 3, false] }], ['bold', 'italic', 'underline'], ['blockquote', 'code-block'],
-  [{ list: 'ordered' }, { list: 'bullet' }, { list: 'check' }], [{ box:'note' }, { box:'spoiler' }], ['link', 'clean']
-], handlers:{ box:boxHandler } } };
+  [{ list: 'ordered' }, { list: 'bullet' }, { list: 'check' }], [{ box:'note' }, { box:'spoiler' }], ['link', 'image', 'video', 'clean']
+];
 const boxLabels = { note:'Note', spoiler:'Spoiler' };
 
 function editableCopy(draft) {
@@ -33,9 +37,10 @@ function editorDraft(post) {
   const {workingCopy,...article} = post;
   const live = !post.status || post.status === 'published';
   const releaseTime = post.status === 'scheduled' ? localTime(post.publishedAt) : '';
-  if (!workingCopy) return {...article,live,releaseTime,status:post.status || 'published'};
-  const {_id:workingVersion,savedAt,...changes} = workingCopy;
-  return {...article,...changes,live,releaseTime,workingVersion,savedAt,status:'working'};
+  const waiting = post.status === 'pending' || Boolean(workingCopy?.submittedAt);
+  if (!workingCopy) return {...article,live,releaseTime,waiting,status:post.status || 'published'};
+  const {_id:workingVersion,savedAt,submittedAt,...changes} = workingCopy;
+  return {...article,...changes,live,releaseTime,waiting,workingVersion,savedAt,status:submittedAt ? 'submitted' : 'working'};
 }
 
 function localTime(value) {
@@ -47,8 +52,11 @@ export default function ArticleEditor({ id, source }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector(state => state.user.currentUser);
+  const reviewed = user.canPublish === false;
   const mounted = useRef(true);
   const [draft, setDraft] = useState(id || source ? null : { title: '', content: '', category:'uncategorized', format:'article', status:'draft' });
+  // Access can change while the editor is open, so derive this without reloading the draft.
+  const visibility = reviewed && draft?.status === 'published' ? (draft.live ? 'working' : 'pending') : draft?.status;
   const [dirty, setDirty] = useState(false);
   const { state } = useLocation();
   const [notice, setNotice] = useState(state?.saved || '');
@@ -63,7 +71,18 @@ export default function ArticleEditor({ id, source }) {
   const uploadTask = useRef(null);
   const editor = useRef(null);
   const insertion = useRef(null);
+  const imageInput = useRef(null);
+  const [asGallery,setAsGallery] = useState(true);
+  const [adding,setAdding] = useState(false);
+  const [picture,setPicture] = useState(null);
+  const [addingVideo,setAddingVideo] = useState(false);
+  // The editor keeps its first options, so they reach the latest functions through this ref.
+  const media = useRef({});
+  const [editorModules] = useState(() => ({ table:true,
+    toolbar:{ container:toolbarRows, handlers:{ box:boxHandler, image:() => media.current.image(), video:() => media.current.video() } },
+    uploader:{ mimetypes:imageTypes, handler:(range,files) => media.current.add(files,range.index) } }));
   const coverInput = useRef(null);
+  const approving = useRef(false);
   useEffect(() => {
     let active = true; mounted.current = true;
     if (id || source) dispatch(fetchPost(id || source)).unwrap().then(post => {
@@ -87,7 +106,7 @@ export default function ArticleEditor({ id, source }) {
     toolbar?.querySelectorAll('button').forEach(button => {
       const format = Array.from(button.classList).find(name => name.startsWith('ql-'))?.slice(3);
       if (format === 'box') { button.textContent = boxLabels[button.value]; button.setAttribute('aria-label',boxLabels[button.value] + ' box'); }
-      const labels = { 'code-block': 'Code block', blockquote:'Block quotation', bold: 'Bold', italic: 'Italic', underline: 'Underline', link: 'Insert link', clean: 'Clear formatting', list: { ordered:'Numbered list', bullet:'Bulleted list', check:'Checklist' }[button.value] };
+      const labels = { 'code-block': 'Code block', blockquote:'Block quotation', image:'Add images', video:'Add a video', bold: 'Bold', italic: 'Italic', underline: 'Underline', link: 'Insert link', clean: 'Clear formatting', list: { ordered:'Numbered list', bullet:'Bulleted list', check:'Checklist' }[button.value] };
       if (labels[format]) button.setAttribute('aria-label', labels[format]);
     });
   }, [ready]);
@@ -108,7 +127,6 @@ export default function ArticleEditor({ id, source }) {
     try { sessionStorage.removeItem(cacheKey); } catch { /* Tab storage may be disabled. */ }
     setRecovery(null);
   }
-  const [inlineAlt,setInlineAlt] = useState('');
   function editTable(event) {
     const operation = event.target.value;
     event.target.value = '';
@@ -126,21 +144,14 @@ export default function ArticleEditor({ id, source }) {
     }
     setError('');
   }
-  function embedImage(src,alt,index) {
-    const quill = editor.current.getEditor();
-    const end = quill.getLength()-1;
-    const position = Math.min(index ?? end,end);
-    quill.insertEmbed(position,'image',src,'user');
-    if (alt.trim()) quill.formatText(position,1,'alt',alt.trim(),'user');
-    quill.setSelection(position+1,0,'silent');
-    insertion.current = position+1;
-    setInlineAlt('');
+  function putImages(images,index) {
+    insertion.current = insertImages(editor.current.getEditor(),index,images,asGallery);
   }
   function chooseMedia(kind,{src='',alt='',credit=''} = {}) {
     setError('');
     if (kind === 'body') {
-      embedImage(src,alt,insertion.current);
-      setNotice('Image inserted. Review its description and add a credit if needed.');
+      try { putImages([{ src,alt }],insertion.current); setNotice('Image inserted. Review its description and add a credit if needed.'); }
+      catch (reason) { setError(reason.message); }
       return;
     }
     coverInput.current.value = '';
@@ -149,36 +160,61 @@ export default function ArticleEditor({ id, source }) {
     setNotice(src ? 'Cover selected. Save to apply it.' : 'Cover removed. Save to apply it.');
     setDraft(previous=>({...previous,image:src,imageAlt:alt,imageCredit:credit}));
   }
-  async function insertImage(event) {
-    const input = event.currentTarget;
-    const image = input.files[0];
-    input.value = '';
-    if (!image) return;
+  async function addImages(files,index) {
+    if (progress !== null || !files.length) return;
     const quill = editor.current.getEditor();
-    const index = quill.getSelection()?.index ?? insertion.current ?? quill.getLength()-1;
-    setProgress(0); setError('');
+    const chosen = files.slice(0,maxImages);
+    let position = index ?? insertion.current ?? quill.getLength()-1;
+    // Follow the chosen place while the writer keeps typing.
+    const follow = change => { position = change.transformPosition(position); };
+    quill.on('text-change',follow);
+    const added = [];
+    let problem = files.length > maxImages ? 'Only the first ' + maxImages + ' images were added.' : '';
+    setProgress(0); setAdding(true); setError(''); setNotice('');
     try {
-      const {task} = await startImageUpload(image,'covers',user);
-      if (!mounted.current) { task.cancel(); return; }
-      uploadTask.current = task;
-      await task;
-      const url = await getDownloadURL(task.snapshot.ref);
-      if (!mounted.current) return;
-      embedImage(url,inlineAlt,index);
-    } catch(err) { setError(err.message || 'Article image upload failed.'); }
-    finally { if (mounted.current) setProgress(null); }
+      for (const [number,file] of chosen.entries()) {
+        const task = await startImageUpload(file,'covers',user,value => setProgress(Math.round((number*100+value)/chosen.length)));
+        if (!mounted.current) { task.cancel(); return; }
+        uploadTask.current = task;
+        added.push({ src:await task.done, alt:'' });
+      }
+    } catch(err) { problem = (chosen.length > 1 ? 'Image ' + (added.length+1) + ' of ' + chosen.length + ': ' : '') + (err.message || 'Article image upload failed.'); }
+    finally { quill.off('text-change',follow); if (mounted.current) { setProgress(null); setAdding(false); } }
+    if (!mounted.current) return;
+    try {
+      if (added.length) {
+        putImages(added,position);
+        if (added.length === 1) setPicture(imageAt(quill,Array.from(quill.root.querySelectorAll('img')).find(node => node.getAttribute('src') === added[0].src)));
+        else setNotice(added.length + ' images added. Click each one to describe it.');
+      }
+    } catch (reason) { problem = reason.message; }
+    if (problem) setError(problem);
   }
+  useEffect(() => {
+    media.current = {
+      add:addImages,
+      video:() => setAddingVideo(true),
+      image() {
+        const selected = imageAt(editor.current.getEditor());
+        if (selected) setPicture(selected); else imageInput.current.click();
+      },
+    };
+  });
+  useEffect(() => {
+    const root = editor.current?.getEditor().root;
+    const open = event => { if (event.target.tagName === 'IMG') setPicture(imageAt(editor.current.getEditor(),event.target)); };
+    root?.addEventListener('click',open);
+    return () => root?.removeEventListener('click',open);
+  }, [ready]);
   async function upload() {
     if (!file) return;
     setProgress(0);
     setError('');
     try {
-      const { task } = await startImageUpload(file, 'covers', user);
+      const task = await startImageUpload(file, 'covers', user, setProgress);
       if (!mounted.current) { task.cancel(); return; }
       uploadTask.current = task;
-      task.on('state_changed', item => setProgress(Math.round(100 * item.bytesTransferred / item.totalBytes)));
-      await task;
-      change('image', await getDownloadURL(task.snapshot.ref));
+      change('image', await task.done);
       setFile(null);
     } catch (err) { setError(err.message || 'Cover upload failed.'); }
     finally { setProgress(null); }
@@ -194,16 +230,34 @@ export default function ArticleEditor({ id, source }) {
     } catch (reason) { setError(String(reason)); }
     finally { setSaving(false); }
   }
+  function approve(form) {
+    approving.current = true;
+    form.requestSubmit();
+    approving.current = false;
+  }
+  async function sendBack(note) {
+    setSaving(true); setError('');
+    try {
+      const formData = {intent:'sendBack',note,updatedAt:draft.updatedAt,workingVersion:draft.workingVersion};
+      const post = await dispatch(updatePost({postId:id,userId:user._id,formData})).unwrap();
+      discardRecovery(); setDirty(false); setDraft(editorDraft(post));
+      setNotice('Sent back to the writer with your note.');
+    } catch (reason) { setError(String(reason)); }
+    finally { setSaving(false); }
+  }
   async function save(event) {
     event.preventDefault();
+    const status = approving.current ? 'published' : visibility;
     if (!draft.title.trim() || (!editor.current?.getEditor().getText().trim() && !draft.content.includes('<img'))) {
       setError('Enter a headline and article body before saving.'); return;
     }
     setSaving(true); setError('');
     try {
       const payload = editableCopy(draft);
-      if (draft.status === 'working') payload.intent = 'saveWorkingCopy';
-      if (draft.status === 'scheduled') {
+      payload.status = status;
+      if (status === 'working') payload.intent = 'saveWorkingCopy';
+      if (status === 'submitted') payload.intent = 'submitWorkingCopy';
+      if (status === 'scheduled') {
         const release = new Date(draft.releaseTime);
         if (!(release > new Date()) || localTime(release) !== draft.releaseTime)
           throw new Error('Choose a valid future time in your time zone.');
@@ -212,10 +266,11 @@ export default function ArticleEditor({ id, source }) {
       const post = await dispatch(id ? updatePost({ postId:id, userId:user._id, formData:payload }) : createPost(payload)).unwrap();
       if (post.workingCopy) {
         discardRecovery(); setDirty(false); setDraft(editorDraft(post));
-        setNotice('Private edits saved. Readers still see the live article.');
+        setNotice((status === 'submitted' ? 'Edits submitted for review.' : 'Private edits saved.')+' Readers still see the live article.');
         return;
       }
       const saved = post.status === 'scheduled' ? 'Publication scheduled.' :
+        post.status === 'pending' ? 'Submitted for review. It stays private until it is approved.' :
         post.status === 'archived' ? 'Article archived.' : 'Draft saved.';
       discardRecovery(); setDirty(false); setDraft(editorDraft(post)); setNotice(saved);
       if (post.status === 'published') navigate('/posts/' + post.slug);
@@ -229,9 +284,10 @@ export default function ArticleEditor({ id, source }) {
     {recovery && draft && <aside className="notice">This tab has unsaved work. {(recovery.updatedAt !== draft.updatedAt || recovery.workingVersion !== draft.workingVersion) && 'The server copy has changed.'}
       <button type="button" className="text-action" onClick={() => {
         setDraft(previous => ({ ...previous, ...recovery, updatedAt:previous.updatedAt, workingVersion:previous.workingVersion,
-          savedAt:previous.savedAt, live:previous.live,
-          status:!previous.live && recovery.status === 'working' ? previous.status : recovery.status })); setDirty(true); setRecovery(null);
+          savedAt:previous.savedAt, live:previous.live, waiting:previous.waiting, reviewNote:previous.reviewNote,
+          status:!previous.live && ['working','submitted'].includes(recovery.status) ? previous.status : recovery.status })); setDirty(true); setRecovery(null);
       }}>Recover work</button> <button type="button" onClick={discardRecovery}>Discard copy</button></aside>}
+    {draft?.reviewNote && <aside className="notice review-note"><strong>{user.isAdmin ? 'Your note to the writer' : 'Sent back with a note'}</strong><p>{draft.reviewNote}</p></aside>}
     {!draft ? <p role="status">{error || 'Loading article…'}</p> :
     <form onSubmit={save} className="editor-grid"><fieldset className="editor-writing" disabled={saving || Boolean(recovery)}>
       <fieldset className="choice-group format-picker">
@@ -282,8 +338,17 @@ export default function ArticleEditor({ id, source }) {
         <option value="deleteColumn">Remove current column</option>
         <option value="deleteTable">Remove table</option>
       </select></label>
-      <label>Image description<input maxLength={300} value={inlineAlt} onChange={e=>setInlineAlt(e.target.value)}/></label>
-      <label>Insert image in article<input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" disabled={progress!==null} onChange={insertImage}/></label>
+      <div className="article-media"><label>Add images at the cursor<input ref={imageInput} type="file" multiple accept={imageTypes.join(',')} disabled={progress!==null}
+          onChange={event => { const files = Array.from(event.target.files); event.target.value = ''; addImages(files); }}/>
+          <small>Up to {maxImages} at once and {maxPickedMB} MB each. Large photos are shrunk for you. You can also paste or drag pictures into the article, and click one to describe or resize it.</small></label>
+        <label className="site-switch"><input type="checkbox" name="as-gallery" checked={asGallery} onChange={event => setAsGallery(event.target.checked)}/>Show several images together as a gallery</label>
+        <div><Button type="button" variant="outline" onClick={() => setAddingVideo(true)}>Add a video</Button></div>
+        {adding && <p role="status">Adding images… {progress}%</p>}</div>
+      {picture && <ImageOptions image={picture} onClose={() => setPicture(null)}
+        onSave={options => { updateImage(editor.current.getEditor(),picture.index,options); setPicture(null); }}
+        onRemove={() => { editor.current.getEditor().deleteText(picture.index,1,'user'); setPicture(null); }}/>}
+      {addingVideo && <VideoLink onClose={() => setAddingVideo(false)}
+        onInsert={link => { insertion.current = insertVideo(editor.current.getEditor(),insertion.current,link); setAddingVideo(false); }}/>}
       </fieldset>
       <fieldset disabled={saving || Boolean(recovery)} className="editor-details form-stack"><h2>Publication details</h2>
       <label>Section<input list="section-suggestions" maxLength={50} value={draft.category} onChange={e=>change('category',e.target.value)}/></label>
@@ -299,7 +364,8 @@ export default function ArticleEditor({ id, source }) {
       </label>}
       <label>Tags (comma-separated)<input maxLength={327} value={(draft.tags || []).join(',')} onChange={e=>change('tags',e.target.value.split(','))}/></label>
       <MediaLibrary onChoose={chooseMedia} disabled={saving || progress !== null}/>
-      <label>Cover image<input ref={coverInput} type="file" accept="image/*" disabled={saving || progress !== null} onChange={e=>setFile(e.target.files[0])}/></label>
+      <label>Cover image<input ref={coverInput} type="file" accept="image/*" disabled={saving || progress !== null} onChange={e=>setFile(e.target.files[0])}/>
+        <small>Up to {maxPickedMB} MB. Wide pictures work best.</small></label>
       {draft.image && <><ArticleCover post={draft} className="cover-thumb" fallback />
         <button type="button" className="text-action" disabled={progress !== null} onClick={()=>chooseMedia('cover')}>Remove cover</button></>}
       <Button type="button" variant="outline" disabled={!file || progress !== null || saving} onClick={upload}>{progress === null ? 'Upload cover' : 'Uploading '+progress+'%'}</Button>
@@ -320,19 +386,30 @@ export default function ArticleEditor({ id, source }) {
           {[draft.previousRevision, ...(draft.olderRevisions || [])].map((item,index) =>
             <option key={index} value={index}>{new Date(item.updatedAt).toLocaleString()} - {item.title}</option>)}
         </select></label>}
+      {user.isAdmin && draft.waiting && <ReviewDecision live={draft.live} dirty={dirty} busy={saving || progress !== null} onApprove={approve} onSendBack={sendBack}/>}
       {draft.workingVersion && <aside className="notice">
-        Private edits saved {new Date(draft.savedAt).toLocaleString()}. Choose Published to make them public.
+        Private edits saved {new Date(draft.savedAt).toLocaleString()}. {reviewed ? 'Choose Submit edits for review when they are ready.' : 'Choose Published to make them public.'}
         <button type="button" className="text-action" disabled={progress !== null} onClick={discardWorkingCopy}>Discard private edits</button>
       </aside>}
-      <label>Visibility<select name="visibility" value={draft.status} onChange={e=>change('status',e.target.value)}>{draft.live && <option value="working">Private edits (keep live)</option>}<option value="draft">Private draft</option><option value="scheduled">Scheduled</option><option value="archived">Archived (private)</option><option value="published">Published · comments open</option></select></label>
-      {draft.live && ['draft','archived'].includes(draft.status) &&
+      <label>Visibility<select name="visibility" value={visibility} onChange={e=>change('status',e.target.value)}>
+        {draft.live && <option value="working">Private edits (keep live)</option>}
+        {draft.live && (reviewed || draft.waiting) && <option value="submitted">{reviewed ? 'Submit edits for review' : 'Edits waiting for review'}</option>}
+        <option value="draft">Private draft</option>
+        {!draft.live && (reviewed || draft.waiting) && <option value="pending">{reviewed ? 'Submit for review' : 'Waiting for review'}</option>}
+        {(!reviewed || draft.status === 'scheduled') && <option value="scheduled" disabled={reviewed}>Scheduled</option>}
+        <option value="archived">Archived (private)</option>
+        {!reviewed && <option value="published">Published · comments open</option>}
+      </select></label>
+      {reviewed && <small>{draft.status === 'scheduled' ? 'This post is approved and scheduled. To change it, choose Submit for review. That cancels the release until it is approved again.'
+        : 'Your posts go live after the owner approves them.'}</small>}
+      {draft.live && ['draft','archived'].includes(visibility) &&
         <small>Saving removes this article from public view. Choose Private edits to keep it live.</small>}
-      {draft.status === 'scheduled' && <label>Publish at ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+      {draft.status === 'scheduled' && !reviewed && <label>Publish at ({Intl.DateTimeFormat().resolvedOptions().timeZone})
         <input type="datetime-local" required value={draft.releaseTime || ''} onChange={event=>change('releaseTime',event.target.value)}/>
         <small>Saving hides this article until the selected time.</small>
       </label>}
       {error && <p role="alert" className="field-error">{error}</p>}
-      <Button disabled={saving || progress !== null}>{saving ? 'Saving…' : ({working:'Save private edits',draft:'Save private draft', scheduled:'Schedule publication', archived:'Save to archive', published:'Save and publish'})[draft.status]}</Button></fieldset></form>}
+      <Button disabled={saving || progress !== null || (reviewed && visibility === 'scheduled')}>{saving ? 'Saving…' : ({working:'Save private edits', submitted:reviewed ? 'Submit edits for review' : 'Save, keep waiting', pending:reviewed ? 'Submit for review' : 'Save, keep waiting',draft:'Save private draft', scheduled:'Schedule publication', archived:'Save to archive', published:'Save and publish'})[visibility]}</Button></fieldset></form>}
   </main>;
 }
 

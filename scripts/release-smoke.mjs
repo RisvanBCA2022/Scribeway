@@ -66,7 +66,8 @@ try {
   const creatorRequest = (path,method='GET',data) => fetch(origin+path,{method,headers:{cookie:creatorCookie,'Content-Type':'application/json'},body:data && JSON.stringify(data)});
   assert.equal((await creatorRequest('/api/post/workspace')).status,403);
   const grant = '/api/user/creator/'+creator.id;
-  await json(grant,'PUT',{approved:true},true);
+  assert.equal((await json(grant,'PUT',{approved:true},true)).direct,false);
+  assert.equal((await json(grant,'PUT',{approved:true,direct:true},true)).direct,true);
   assert.deepEqual((await (await creatorRequest('/api/post/workspace')).json()).posts,[]);
   assert.equal((await creatorRequest('/api/post/updatepost/'+draft._id+'/'+creator.id,'PUT',published)).status,404);
   assert.equal((await creatorRequest('/api/post/deletepost/'+draft._id+'/'+creator.id,'DELETE')).status,404);
@@ -110,7 +111,7 @@ try {
   assert.equal((await creatorRequest('/api/user/activity')).status,403);
   const activity = kind => json('/api/user/activity?kind='+kind,'GET',undefined,true);
   const access = await activity('creator');
-  assert.deepEqual(access.events.map(event=>event.action),['revoked','granted']);
+  assert.deepEqual(access.events.map(event=>event.action),['revoked','trusted','granted']);
   assert.ok(access.events.every(event=>event.targetName===creator.username && event.actorName===owner.username));
   const moderation = await activity('comment');
   assert.equal(moderation.events[0].target,commentId);
@@ -129,9 +130,9 @@ try {
     await evaluate('localStorage.setItem("persist:root",'+JSON.stringify(persisted)+')');
     await call('Page.navigate',{url:origin+'/dashboard?tab=activity'});
     await waitFor("!!document.querySelector('.workspace tbody a')");
-    await evaluate("document.querySelectorAll('.workspace .filter-chip')[2].click()");
-    await waitFor("document.querySelectorAll('.workspace tbody tr').length===2 && document.querySelector('tbody').textContent.includes('Granted access')");
-    await evaluate("document.querySelectorAll('.workspace .filter-chip')[3].click()");
+    await evaluate("[...document.querySelectorAll('.workspace .filter-chip')].find(chip=>chip.textContent==='Creator access').click()");
+    await waitFor("document.querySelectorAll('.workspace tbody tr').length===3 && document.querySelector('tbody').textContent.includes('Granted access')");
+    await evaluate("[...document.querySelectorAll('.workspace .filter-chip')].find(chip=>chip.textContent==='Moderation').click()");
     await waitFor("document.querySelector('tbody')?.textContent.includes('Deleted comment')");
   });
   console.log('Passed owner-only activity history, current record lookup and browser filters.');

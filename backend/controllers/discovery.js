@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 import sanitizeHtml from 'sanitize-html';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
-import { publishedArticles, publicationOrigin, withoutSpoilers } from '../utils/publication.js';
+import { publishedArticles, publicationOrigin, withoutBareLinks, withoutSpoilers } from '../utils/publication.js';
 import { sections, editorialSection, sectionCategories } from '../../shared/topics.js';
 import { publicSite } from '../utils/site.js';
 import { articleFormat, formats } from '../../shared/formats.js';
@@ -12,6 +12,15 @@ import { errorHandler } from '../utils/errorHandler.js';
 const escapeXml = value => String(value).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 const plain = html => sanitizeHtml(html || '', { allowedTags: [], allowedAttributes: {}, textFilter: text => text + ' ' })
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+
+// The first paragraph with words in it, since an article can open with a picture.
+function firstText(html) {
+  for (const [, paragraph] of html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const text = plain(paragraph);
+    if (text) return text;
+  }
+  return plain(html);
+}
 
 export async function availableSections(req, res, next) {
   try {
@@ -63,6 +72,29 @@ export function featuredPage(match, direction, offset, limit) {
   ];
 }
 
+// Every word must appear somewhere. Text inside HTML tags does not count.
+const searched = ['title','subject','tags','description','content'];
+export function searchWords(term) {
+  return [...new Set(term.toLowerCase().trim().slice(0,120).split(/\s+/).filter(Boolean))].slice(0,8)
+    .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+}
+const inText = word => word + '(?![^<]*>)';
+// Best match first: the whole phrase in the title, then words by where they appear.
+export function relevancePage(match, words, offset, limit) {
+  const found = (input, regex, points) => ({ $cond:[{ $regexMatch:{ input, regex, options:'i' } },points,0] });
+  const text = field => ({ $ifNull:['$' + field,''] });
+  const tags = { $reduce:{ input:{ $ifNull:['$tags',[]] }, initialValue:'', in:{ $concat:['$$value',' ','$$this'] } } };
+  return [
+    { $match:match },
+    { $addFields:{ releaseDate:{ $ifNull:['$publishedAt','$createdAt'] }, relevance:{ $add:[
+      found(text('title'),words.join('\\s+'),20),
+      ...words.flatMap(word => [found(text('title'),'(^|[^\\p{L}\\p{N}])' + word,8), found(text('title'),word,4),
+        found(text('subject'),word,6), found(tags,word,5), found(text('description'),word,2), found(text('content'),inText(word),1)]),
+    ] } } },
+    { $sort:{ relevance:-1, releaseDate:-1, _id:-1 } }, { $skip:offset }, { $limit:limit }
+  ];
+}
+
 export async function findCards(query) {
   const { category, searchTerm = '', sort, featured } = query;
   if ((category !== undefined && typeof category !== 'string') || typeof searchTerm !== 'string')
@@ -97,10 +129,9 @@ export async function findCards(query) {
     match.subject = { $regex:'^' + query.subject.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options:'i' };
   }
   if (category) match.category = { $in: sectionCategories(category) };
-  if (searchTerm.trim()) {
-    const escaped = searchTerm.trim().slice(0,120).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    match.$and = [{ $or: ['title','content'].map(field => ({ [field]: { $regex: escaped, $options:'i' } })) }];
-  }
+  const words = searchWords(searchTerm);
+  if (words.length) match.$and = words.map(word => ({ $or:searched.map(field =>
+    ({ [field]:{ $regex:field === 'content' ? inText(word) : word, $options:'i' } })) }));
   const direction = sort === 'asc' ? 1 : -1;
   const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 9));
   const offset = Math.max(0, parseInt(query.startIndex) || 0);
@@ -114,6 +145,9 @@ export async function findCards(query) {
       match['series.part'] = {$gt:Number(query.after)};
     }
     page = [{$match:match},{$sort:{'series.part':1}},{$skip:offset},{$limit:limit}];
+  } else if (sort === 'relevance' && words.length) {
+    if (query.after !== undefined) throw errorHandler(400,'Invalid story pagination.');
+    page = relevancePage(match,words,offset,limit);
   } else {
     page = featured === 'first' ? featuredPage(match,direction,offset,limit)
       : releasePage(match,direction,offset,limit,query.after);
@@ -121,15 +155,15 @@ export async function findCards(query) {
   const posts = await Post.aggregate([
     ...page,
     { $project: { title:1, slug:1, format:1, score:'$review.score', series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
-      snippet: { $substrCP: ['$content', 0, 2500] } } }
+      snippet: { $substrCP: ['$content', 0, 6000] } } }
   ]);
   const ids = posts.map(p => p.userId).filter(id => /^[a-f0-9]{24}$/i.test(id));
   const authors = await User.find({ _id: { $in: ids } }).select(match.userId ? 'username bio profilePicture' : 'username').lean();
   const names = new Map(authors.map(author => [String(author._id), author.username]));
   // Only return a public profile when this page contains that author's live work.
   const author = match.userId && authors.find(item => String(item._id) === match.userId);
-  return { ...(author && {author}), posts: posts.map(({ userId, snippet:raw, ...card }) => { const snippet = withoutSpoilers(raw); return {
-    ...card, byline: names.get(userId) || publicSite().name, excerpt: plain(snippet.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || snippet).slice(0, 300)
+  return { ...(author && {author}), posts: posts.map(({ userId, snippet:raw, ...card }) => { const snippet = withoutBareLinks(withoutSpoilers(raw)); return {
+    ...card, byline: names.get(userId) || publicSite().name, excerpt: firstText(snippet).slice(0, 300)
   }; }) };
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Search, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
+import NotificationBell from './NotificationBell';
 import { DropdownMenuCheckboxes } from './UserDropDown';
 import { formatPlural } from '../lib/formats';
 import { useSite } from '../lib/site';
@@ -46,6 +47,7 @@ export default function Navbar() {
           <Link className="icon-action" to="/search" aria-label="Search articles"><Search size={20} /></Link>
           <Link className="icon-action type-action" to="/settings" aria-label="Reading settings" aria-current={location.pathname === '/settings' ? 'page' : undefined}>Aa</Link>
           {(user?.isAdmin || user?.role === 'creator') && <Link className="solid-action mast-write" to="/create-post">Write</Link>}
+          {user && <NotificationBell userId={user._id} />}
           {user ? <DropdownMenuCheckboxes /> : <Link className="mast-sign-in" to="/sign-in">Sign in</Link>}
           <button type="button" className="icon-action mast-menu" ref={menuButton} aria-expanded={open}
             aria-controls="publication-nav" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(value => !value)}>

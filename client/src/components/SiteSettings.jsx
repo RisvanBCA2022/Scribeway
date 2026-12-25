@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { SiteContext, siteLimits } from '@/lib/site';
+import ImageStorage from './ImageStorage';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { Button } from './ui/button';
@@ -44,12 +45,15 @@ export default function SiteSettings() {
       <small>Used by search engines and the RSS feed.</small></label>
     <label>About text<Textarea {...field('about', { required:true, rows:6, maxLength:siteLimits.about })} />
       <small>The opening of your About page.</small></label>
+    <label>How you score reviews (optional)<Textarea {...field('scoring', { rows:8, maxLength:siteLimits.scoring })} />
+      <small>Shown at /how-we-score and linked from scored reviews. Leave empty to hide the page. Useful things to cover: what a 10, 7 and 5 mean, how long you play or test first, who pays for the copy, and whether scores change after updates.</small></label>
     <label>Contact email<Input {...field('contactEmail', { type:'email', maxLength:254 })} />
       <small>Shown publicly on the About page. Leave empty to hide it.</small></label>
     <label>Privacy policy link<Input {...field('privacyUrl', { type:'url', maxLength:500, placeholder:'https://' })} /></label>
     <label>Terms link<Input {...field('termsUrl', { type:'url', maxLength:500, placeholder:'https://' })} /></label>
     <label className="site-switch"><input type="checkbox" name="readership" checked={draft.readership} disabled={busy} onChange={change} />
       Count article visits for the Readership report</label>
+    <ImageStorage value={draft.imageStorage} saved={site.imageStorage} disabled={busy} onChange={change} />
     <p><strong>Owner account:</strong> {owner.email}<br /><small>Always has full access. It signs in with Google and cannot be changed here.</small></p>
     {error && <p role="alert" className="field-error">{error}</p>}
     <div className="flex flex-wrap items-center gap-3"><Button disabled={busy}>{busy ? 'Saving…' : 'Save site settings'}</Button>

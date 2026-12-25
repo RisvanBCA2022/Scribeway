@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react"
 import { BrowserRouter,Routes,Route,Navigate } from "react-router-dom"
 import Home from "./pages/Home"
 import About from "./pages/About"
+import HowWeScore from "./pages/HowWeScore"
 const Signin = lazy(() => import("./pages/Signin"))
 const PasswordRecovery = lazy(() => import('./pages/PasswordRecovery'))
 const Signup = lazy(() => import("./pages/Signup"))
@@ -60,6 +61,7 @@ function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<About />} />
+      <Route path="/how-we-score" element={<HowWeScore />} />
       <Route element={<RouteBlock />}>
       <Route path="/sign-in" element={<Signin />} />
       <Route path="/reset-password" element={<PasswordRecovery />} />

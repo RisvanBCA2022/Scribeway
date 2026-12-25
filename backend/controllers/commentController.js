@@ -1,4 +1,5 @@
 import { recordActivity } from './activity.js';
+import { clearNotices, notify } from './notifications.js';
 import User from '../models/userModel.js';
 import { errorHandler } from "../utils/errorHandler.js";
 import Comment from "../models/commentModel.js";
@@ -60,6 +61,7 @@ export const createComment = async (req, res, next) => {
       await Comment.deleteOne({_id:newComment._id});
       throw errorHandler(404,'That comment was removed.');
     }
+    if (target) await notify(target.userId,'reply',{actor:req.user.id,post:postId,comment:newComment._id});
     res.status(200).json(newComment);
   } catch (error) {
     next(error);
@@ -195,6 +197,7 @@ export const deletecomment = async (req, res, next) => {
           { $set:{deleted:true,content:'',userId:'deleted',likes:[],numberOfLikes:0} })
         : await Comment.findByIdAndDelete(comment._id);
       if (!removed) throw errorHandler(404,'Comment not found.');
+      await clearNotices({comment:comment._id});
       if (comment.parentId && !await Comment.exists({parentId:comment.parentId}))
         await Comment.deleteOne({_id:comment.parentId,deleted:true});
       if (req.user.isAdmin) await recordActivity(req.user,'comment','deleted',removed._id);

@@ -7,7 +7,7 @@ import { createpost, updatepost } from '../controllers/postController.js';
 import { availableSections, listCards } from '../controllers/discovery.js';
 import { articleFormat, formatName, formatPlural, formats } from '../../shared/formats.js';
 
-const user = { id:'111111111111111111111111', role:'creator' };
+const user = { id:'111111111111111111111111', role:'creator', canPublish:true };
 const params = { userId:user.id, postId:'222222222222222222222222' };
 const body = { title:'A story', content:'<p>Body</p>' };
 const fail = error => { throw error; };

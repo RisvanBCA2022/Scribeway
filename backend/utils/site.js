@@ -5,8 +5,8 @@ import { cleanSite, siteDefaults } from '../../shared/site.js';
 const firstOwner = () => (process.env.OWNER_EMAIL || 'mohammedrisvan16@gmail.com').trim().toLowerCase();
 
 const siteSchema = new mongoose.Schema({
-  _id:String, ownerEmail:String, name:String, description:String, about:String,
-  contactEmail:String, privacyUrl:String, termsUrl:String, readership:Boolean,
+  _id:String, ownerEmail:String, name:String, description:String, about:String, scoring:String,
+  contactEmail:String, privacyUrl:String, termsUrl:String, readership:Boolean, imageStorage:String,
 }, { timestamps:true, versionKey:false });
 export const Site = mongoose.model('Site', siteSchema);
 
