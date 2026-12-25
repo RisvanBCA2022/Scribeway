@@ -11,6 +11,7 @@ import Post from '../backend/models/postModel.js';
 import { issueSession } from '../backend/utils/session.js';
 import { featuredPage, releasePage } from '../backend/controllers/discovery.js';
 import { publishedArticles } from '../backend/utils/publication.js';
+import { loadSite, ownerEmail, Site } from '../backend/utils/site.js';
 import { withChrome } from './search-browser.mjs';
 
 const port = Number(process.argv[2]);
@@ -175,6 +176,31 @@ try {
   await request('/authors/test-reader',null,'GET',null,404);
   await request('/topics/unknown',null,'GET',null,404);
   console.log('Passed threaded replies, removal markers and server-rendered listing pages.');
+  // Site settings: owner only, stored, applied at once and never revealing the owner.
+  await loadSite();
+  assert.equal((await Site.findById('main').lean()).ownerEmail,ownerEmail());
+  const ownerUser = await User.create({username:'test-owner',email:ownerEmail(),password:'unused'});
+  const signIn = verified => { let cookie; issueSession({cookie(name,value){cookie=name+'='+value;return this;},json(){}},ownerUser,verified,verified); return {user:ownerUser,cookie}; };
+  const boss = signIn(true);
+  const site = await request('/api/site');
+  assert.ok(!JSON.stringify(site).includes(ownerEmail()));
+  const renamed = {...site,name:'Tide & <Co>',contactEmail:'desk@example.test',ownerEmail:author.user.email};
+  await request('/api/site',null,'PUT',renamed,401);
+  for (const actor of [reader,author,signIn(false)]) await request('/api/site',actor,'PUT',renamed,403);
+  await request('/api/site',boss,'PUT',{...renamed,privacyUrl:'javascript:alert(1)'},400);
+  await request('/api/site',boss,'PUT',renamed);
+  assert.equal((await Site.findById('main').lean()).ownerEmail,ownerEmail());
+  assert.equal((await request('/api/user/me',boss)).isAdmin,true);
+  assert.equal((await request('/api/user/me',author)).isAdmin,false);
+  for (const path of ['/','/about','/posts/road']) {
+    const html = await request(path);
+    assert.ok(html.includes('Tide &amp; &lt;Co&gt;</title>') && !html.includes('<Co>') && !html.includes(ownerEmail()),path);
+  }
+  assert.ok((await request('/feed.xml')).includes('<title>Tide &amp; &lt;Co&gt;</title>'));
+  await loadSite();
+  assert.equal((await request('/api/site')).name,'Tide & <Co>');
+  await request('/api/site',boss,'PUT',site);
+  console.log('Passed owner-only site settings, safe rendering and protected owner identity.');
   // Reviews, spoilers and checklist progress against real database updates.
   const guide = await request('/api/post/create',author,'POST',{title:'Harbour lanterns',customSlug:'lanterns',status:'published',
     format:'review',subject:'Hollow Tide',review:{kind:'game',score:8.5,good:['Tides']},

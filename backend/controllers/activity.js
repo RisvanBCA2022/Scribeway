@@ -6,7 +6,7 @@ import { errorHandler } from '../utils/errorHandler.js';
 const activitySchema = new mongoose.Schema({
   actor:{type:mongoose.Schema.Types.ObjectId,required:true},
   target:{type:mongoose.Schema.Types.ObjectId,required:true},
-  kind:{type:String,enum:['article','creator','comment'],required:true},
+  kind:{type:String,enum:['article','creator','comment','site'],required:true},
   action:{type:String,enum:['created','published','scheduled','archived','unpublished','updated','deleted','granted','revoked','edited'],required:true},
   time:{type:Date,default:Date.now,expires:90*86400}
 },{versionKey:false});
@@ -28,7 +28,7 @@ export async function listActivity(req,res,next) {
     const {before,kind} = req.query;
     const filter = {time:{$gte:new Date(Date.now()-90*86400000)}};
     if (kind !== undefined) {
-      if (!['article','creator','comment'].includes(kind)) throw errorHandler(400,'Invalid activity type.');
+      if (!['article','creator','comment','site'].includes(kind)) throw errorHandler(400,'Invalid activity type.');
       filter.kind = kind;
     }
     if (before !== undefined) {
@@ -49,7 +49,7 @@ export async function listActivity(req,res,next) {
     res.set('Cache-Control','private, no-store').json({
       events:rows.map(row=>({
         ...row,actorName:names.get(String(row.actor)),
-        targetName:row.kind==='creator' ? names.get(String(row.target)) : titles.get(String(row.target))
+        targetName:row.kind==='site' ? 'Site settings' : row.kind==='creator' ? names.get(String(row.target)) : titles.get(String(row.target))
       })),
       next:more ? rows.at(-1)._id : null
     });

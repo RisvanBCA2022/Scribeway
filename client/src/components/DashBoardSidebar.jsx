@@ -5,7 +5,7 @@ function navigation(owner, creator) {
   if (owner) return [
     ['Write',[['posts','Articles'],['saved','Reading list']]],
     ['Community',[['comments','Comments'],['users','Users']]],
-    ['Site',[['dashboard','Overview'],['readership','Readership'],['activity','Activity'],['profile','Profile']]],
+    ['Site',[['dashboard','Overview'],['readership','Readership'],['activity','Activity'],['site','Site settings'],['profile','Profile']]],
   ];
   if (creator) return [
     ['Write',[['posts','My articles'],['saved','Reading list']]],

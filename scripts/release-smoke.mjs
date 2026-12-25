@@ -5,7 +5,8 @@ import mongoose from 'mongoose';
 import { app } from '../backend/index.js';
 import Post from '../backend/models/postModel.js';
 import User from '../backend/models/userModel.js';
-import { issueSession, ownerEmail } from '../backend/utils/session.js';
+import { issueSession } from '../backend/utils/session.js';
+import { loadSite, ownerEmail } from '../backend/utils/site.js';
 import { verifyRestore } from './restore-drill.mjs';
 import { checkBrowser, withChrome } from './search-browser.mjs';
 
@@ -15,11 +16,12 @@ const db = 'scribeway_smoke_' + randomUUID().replaceAll('-','');
 process.env.JWT_SECRET = randomUUID();
 process.env.READERSHIP_ANALYTICS = 'true';
 await mongoose.connect('mongodb://127.0.0.1:' + port + '/' + db, { serverSelectionTimeoutMS:5000 });
+await loadSite();
 const server = app.listen(0,'127.0.0.1');
 await new Promise(resolve => server.once('listening',resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
 try {
-  const owner = await User.create({email:ownerEmail,username:'fixture-editor',password:'unused'});
+  const owner = await User.create({email:ownerEmail(),username:'fixture-editor',password:'unused'});
   let cookie;
   issueSession({cookie(name,value){ cookie=name+'='+value; return this; },json(){}},owner,true,true);
   const request = (path, method='GET', body, signed=false) => fetch(origin+path,{method,headers:{

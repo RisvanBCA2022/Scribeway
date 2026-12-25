@@ -6,7 +6,10 @@ import path from 'path';
 import { feed } from './controllers/discovery.js';
 import { formats } from '../shared/formats.js';
 import { formatPath } from '../shared/listings.js';
-import { listingPage, publicPage } from './controllers/publicPages.js';
+import { appPage, listingPage, publicPage } from './controllers/publicPages.js';
+import { readSite, updateSite } from './controllers/site.js';
+import { requestLimit } from './utils/requestLimit.js';
+import { checkSuperAdmin, verifyToken } from './utils/verifyUser.js';
 import { publicationOrigin } from './utils/publication.js';
 import userRoutes from './routes/user.route.js'
 import authRoutes from './routes/authRoutes.js'
@@ -58,6 +61,8 @@ app.use('/api/auth',authRoutes)
 app.use('/api/user',userRoutes)
 app.use('/api/post',postRoutes)
 app.use('/api/comment',commentRoutes)
+app.get('/api/site',readSite)
+app.put('/api/site',verifyToken,checkSuperAdmin,requestLimit(30,60000),updateSite)
 app.use('/',sitmapRoutes)
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Unknown API route' }))
 
@@ -70,9 +75,9 @@ app.get(['/topics/:topic','/authors/:author'], listingPage);
 app.get('/projects', (req, res) => res.redirect('/'));
 app.use(express.static(path.join(__dirname, '/client/dist')))
 
-app.get('*',(req,res)=>{
+app.get('*',(req,res,next)=>{
   const routes = /^\/(?:about|settings|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+)\/?$/;
-  res.status(routes.test(req.path) ? 200 : 404).sendFile(path.join(__dirname, 'client','dist', 'index.html'))
+  appPage(routes.test(req.path) ? 200 : 404, res).catch(next);
 })
 // app.get('/', (req,res)=>{
 //     res.json({"message":"API is working"})

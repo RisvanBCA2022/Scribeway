@@ -8,6 +8,7 @@ const Signup = lazy(() => import("./pages/Signup"))
 const Dashboard = lazy(() => import("./pages/Dashboard"))
 const Settings = lazy(() => import('./pages/Settings'))
 import Header from "./components/Navbar"
+import SiteProvider from './components/SiteProvider'
 import PreferencesProvider from './components/PreferencesProvider'
 import { Toaster } from "react-hot-toast"
 import Footer from "./components/Footer"
@@ -50,6 +51,7 @@ function App() {
   },[id,dispatch]);
 
   return (
+    <SiteProvider>
     <PreferencesProvider>
     <BrowserRouter>
       <ScrollTop />
@@ -87,6 +89,7 @@ function App() {
     <Toaster toastOptions={{ style: { background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--rule)" } }} />
 
     </PreferencesProvider>
+    </SiteProvider>
   )
 }
 

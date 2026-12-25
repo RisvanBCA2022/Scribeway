@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-const filters = { all:'All activity', article:'Articles', creator:'Creator access', comment:'Moderation' };
+const filters = { all:'All activity', article:'Articles', creator:'Creator access', comment:'Moderation', site:'Site settings' };
 const actions = {
   created:'Created draft', published:'Published article', scheduled:'Scheduled publication',
   archived:'Archived article', unpublished:'Moved to draft', updated:'Edited article',
@@ -52,7 +52,7 @@ export default function ActivityLog() {
         <tbody>{events.map(event=><tr key={event._id}>
           <td><time dateTime={event.time}>{new Date(event.time).toLocaleString()}</time></td>
           <td>{event.actorName || 'Former account'}</td>
-          <td>{actions[event.action] || (event.kind==='article' ? 'Deleted article' : 'Deleted comment')}</td>
+          <td>{event.kind==='site' ? 'Changed settings' : actions[event.action] || (event.kind==='article' ? 'Deleted article' : 'Deleted comment')}</td>
           <td>{event.kind==='article' && event.targetName
             ? <Link to={'/update-post/'+event.target}>{event.targetName}</Link>
             : event.targetName || event.target}</td>

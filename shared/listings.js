@@ -7,13 +7,13 @@ export const authorPath = username => '/authors/' + encodeURIComponent(username)
 export const formatFromPath = path => formats.find(format => formatPath(format) === path.replace(/\/$/,''));
 
 // Headings and metadata shared by the server-rendered page and the browser.
-export function listingDetails(kind, value, author) {
+export function listingDetails(kind, value, author, site) {
   if (kind === 'format') return { path:formatPath(value), title:formatPlural(value),
-    description:'All ' + formatPlural(value).toLowerCase() + ' on Scribeway, newest first.' };
+    description:'All ' + formatPlural(value).toLowerCase() + ' on ' + site + ', newest first.' };
   if (kind === 'topic') return { path:topicPath(value), title:topicName(value),
-    description:'Everything about ' + topicName(value) + ' on Scribeway, newest first.' };
+    description:'Everything about ' + topicName(value) + ' on ' + site + ', newest first.' };
   return { path:authorPath(author.username), title:author.username,
-    description:author.bio || 'Stories by ' + author.username + ' on Scribeway.' };
+    description:author.bio || 'Stories by ' + author.username + ' on ' + site + '.' };
 }
 
 export function listingSchema(kind, { title, description }, url, author) {

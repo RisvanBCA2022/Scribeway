@@ -4,10 +4,12 @@ import { Menu, Search, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { DropdownMenuCheckboxes } from './UserDropDown';
 import { formatPlural } from '../lib/formats';
+import { useSite } from '../lib/site';
 import { formatPath } from '../lib/listings';
 
 export default function Navbar() {
   const user = useSelector(state => state.user.currentUser);
+  const site = useSite();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [activeFormats, setActiveFormats] = useState([]);
@@ -34,7 +36,7 @@ export default function Navbar() {
     <header className="publication-mast" onKeyDown={handleEscape}>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <div className="mast-top">
-        <Link className="publication-brand" to="/">Scribeway</Link>
+        <Link className="publication-brand" to="/">{site.name}</Link>
         <nav id="publication-nav" data-open={open} aria-label="Formats">
           {activeFormats.map(key => <Link key={key} to={formatPath(key)}
             aria-current={location.pathname === formatPath(key) || (searching && format === key) ? 'page' : undefined}><span className="swatch" data-format={key} aria-hidden="true" />{formatPlural(key)}</Link>)}

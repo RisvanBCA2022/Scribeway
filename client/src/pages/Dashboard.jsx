@@ -1,3 +1,4 @@
+import SiteSettings from '@/components/SiteSettings';
 import ActivityLog from '@/components/ActivityLog';
 import { useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -9,8 +10,8 @@ import Posts from '@/components/DashboardPosts';
 import Users from '@/components/Dashboardusers';
 import ReadershipReport from "@/components/ReadershipReport";
 import ReadingList from '@/components/ReadingList';
-const views = { activity:ActivityLog, saved:ReadingList, readership:ReadershipReport, posts: Posts, dashboard: Analytics, comments: Comments, users: Users, profile: Profile };
-const titles = { activity:'Publication activity', saved:'Reading list', readership:'Readership', posts:'Articles', dashboard:'Publication overview', comments:'Comment moderation',users:'Registered users',profile:'Account settings' };
+const views = { site:SiteSettings, activity:ActivityLog, saved:ReadingList, readership:ReadershipReport, posts: Posts, dashboard: Analytics, comments: Comments, users: Users, profile: Profile };
+const titles = { site:'Site settings', activity:'Publication activity', saved:'Reading list', readership:'Readership', posts:'Articles', dashboard:'Publication overview', comments:'Comment moderation',users:'Registered users',profile:'Account settings' };
 export default function Dashboard() {
  const [params]=useSearchParams();
  const owner=useSelector(state=>state.user.currentUser?.isAdmin);

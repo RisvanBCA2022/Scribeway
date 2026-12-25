@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import User from '../models/userModel.js';
 import { errorHandler } from '../utils/errorHandler.js';
-import { issueSession, ownerEmail, verifyGoogleToken } from '../utils/session.js';
+import { issueSession, verifyGoogleToken } from '../utils/session.js';
+import { isOwnerEmail } from '../utils/site.js';
 
 const validEmail = value => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 export async function signup(req, res, next) {
@@ -11,7 +12,7 @@ export async function signup(req, res, next) {
     if (!validEmail(email) || typeof username !== 'string' || !username.trim() ||
         typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72)
       throw errorHandler(400, 'Enter a username, email and password of 8 or more characters (up to 72 bytes).');
-    if (email.toLowerCase() === ownerEmail) throw errorHandler(403, 'Use Google sign-in for the owner account.');
+    if (isOwnerEmail(email)) throw errorHandler(403, 'Use Google sign-in for the owner account.');
     await User.create({ username: username.trim(), email: email.toLowerCase(), password: await bcrypt.hash(password, 10) });
     res.status(201).json('Signup successful');
   } catch (err) { next(err); }
@@ -23,8 +24,8 @@ export async function signin(req, res, next) {
     const user = await User.findOne({ email }).select('+password +linkedPasswordVerified') ??
       await User.findOne({ email: email.toLowerCase() }).select('+password +linkedPasswordVerified');
     if (!user || !(await bcrypt.compare(password, user.password))) throw errorHandler(401, 'Invalid email or password.');
-    if (user.email.toLowerCase() === ownerEmail) throw errorHandler(403, 'Use verified Google sign-in for the owner account.');
-    if ((user.googleUid || user.email.toLowerCase() === ownerEmail) && !user.linkedPasswordVerified)
+    if (isOwnerEmail(user.email)) throw errorHandler(403, 'Use verified Google sign-in for the owner account.');
+    if (user.googleUid && !user.linkedPasswordVerified)
       throw errorHandler(403, 'Sign in with Google first. Set a new password in your profile to enable password access.');
     issueSession(res, user);
   } catch (err) { next(err); }
@@ -48,6 +49,6 @@ export async function google(req, res, next) {
       user.googleUid = identity.uid;
       await user.save();
     }
-    issueSession(res, user, email === ownerEmail && user.email === ownerEmail, true);
+    issueSession(res, user, isOwnerEmail(email) && isOwnerEmail(user.email), true);
   } catch (err) { next(err); }
 }

@@ -230,6 +230,10 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
   width: 100%; max-width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--control-border);
   background: var(--surface); color: var(--ink); font: 400 16px/1.4 var(--sans);
 }
+.site-settings { max-width: 640px; padding: clamp(16px, 3vw, 28px); background: var(--surface); }
+.form-stack .site-switch { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.site-switch input { flex: none; width: 20px; height: 20px; }
+.publication-brand { overflow-wrap: anywhere; }
 .form-divider { display: flex; align-items: center; gap: 16px; margin: 16px 0; color: var(--muted-ink); font-size: 15px; }
 .form-divider::after, .form-divider::before { content: ""; flex: 1; border-top: 1px solid var(--rule); }
 .account-switch { margin-top: 20px; font-size: 16px; }

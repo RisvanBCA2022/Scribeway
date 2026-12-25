@@ -4,7 +4,8 @@ import { Progress } from './progress.js';
 import bcryptjs from "bcryptjs";
 import User from "../models/userModel.js";
 
-import { cookieOptions, issueSession, ownerEmail, sessionUser } from "../utils/session.js";
+import { cookieOptions, issueSession, sessionUser } from "../utils/session.js";
+import { isOwnerEmail } from "../utils/site.js";
 
 export const test = (req, res) => {
   res.json({
@@ -79,7 +80,7 @@ export const deleteuser = async (req, res, next) => {
     const target = await User.findById(req.params.userId);
     if (!target) return next(errorHandler(404, "User not found"));
     if (!req.user.isAdmin && req.user.id !== target.id) return next(errorHandler(403, "Access denied"));
-    if (target.email.toLowerCase() === ownerEmail) return next(errorHandler(403, "The owner account is protected."));
+    if (isOwnerEmail(target.email)) return next(errorHandler(403, "The owner account is protected."));
     if (await Post.exists({userId:target.id})) return next(errorHandler(409,'Remove your articles or contact the publisher before deleting this account.'));
     await target.deleteOne();
     await Progress.deleteMany({userId:target.id});
@@ -115,7 +116,7 @@ export const getusers = async (req, res, next) => {
       .limit(limit);
     const usersWithoutPassword = users.map((user) => {
 
-      return sessionUser(user, user.email === ownerEmail);
+      return sessionUser(user, isOwnerEmail(user.email));
     });
     const totalUsers = await User.countDocuments();
 

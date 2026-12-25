@@ -5,6 +5,7 @@ import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
 import { publishedArticles, publicationOrigin, withoutSpoilers } from '../utils/publication.js';
 import { sections, editorialSection, sectionCategories } from '../../shared/topics.js';
+import { publicSite } from '../utils/site.js';
 import { articleFormat, formats } from '../../shared/formats.js';
 import { errorHandler } from '../utils/errorHandler.js';
 
@@ -128,7 +129,7 @@ export async function findCards(query) {
   // Only return a public profile when this page contains that author's live work.
   const author = match.userId && authors.find(item => String(item._id) === match.userId);
   return { ...(author && {author}), posts: posts.map(({ userId, snippet:raw, ...card }) => { const snippet = withoutSpoilers(raw); return {
-    ...card, byline: names.get(userId) || 'Scribeway', excerpt: plain(snippet.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || snippet).slice(0, 300)
+    ...card, byline: names.get(userId) || publicSite().name, excerpt: plain(snippet.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || snippet).slice(0, 300)
   }; }) };
 }
 
@@ -146,7 +147,7 @@ export async function feed(req, res, next) {
       return '<item><title>' + escapeXml(post.title) + '</title><link>' + url + '</link><guid>' + url + '</guid><pubDate>' +
         new Date(post.date).toUTCString() + '</pubDate><description>' + escapeXml(post.description || post.title) + '</description></item>';
     });
-    res.type('application/rss+xml').send('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Scribeway</title><link>' +
-      escapeXml(origin) + '</link><description>New guides and stories from Scribeway</description>' + items.join('') + '</channel></rss>');
+    res.type('application/rss+xml').send('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>' + escapeXml(publicSite().name) + '</title><link>' +
+      escapeXml(origin) + '</link><description>' + escapeXml(publicSite().description) + '</description>' + items.join('') + '</channel></rss>');
   } catch (err) { next(err); }
 }

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Post from '../models/postModel.js';
+import { publicSite } from '../utils/site.js';
 import { publishedArticles } from '../utils/publication.js';
 
 const visitSchema = new mongoose.Schema({
@@ -16,7 +17,7 @@ function ready() {
   return indexes;
 }
 
-export const enabled = () => process.env.READERSHIP_ANALYTICS === 'true';
+export const enabled = () => publicSite().readership;
 export async function record(req, res, next) {
   try {
     if (!enabled()) return res.sendStatus(204);

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { useSite } from '@/lib/site';
 import { preferenceOptions, usePreferences } from '@/lib/preferences';
 
 const groups = [
@@ -17,10 +18,11 @@ const messages = {
 
 export default function Settings() {
   const { preferences, setPreference, sync } = usePreferences();
+  const site = useSite();
   const account = useSelector(state => state.user.currentUser);
   return <main id="main-content" tabIndex={-1} className="utility-page">
     <h1>Reading settings</h1>
-    <p className="page-intro">These choices apply across Scribeway.</p>
+    <p className="page-intro">These choices apply across {site.name}.</p>
     <div className="settings-grid">
       <form onSubmit={event => event.preventDefault()}>
         {groups.map(({ key, label, names }) => <fieldset className="choice-group" key={key}>

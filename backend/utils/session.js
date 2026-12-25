@@ -2,8 +2,8 @@ import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { isOwnerEmail } from './site.js';
 
-export const ownerEmail = 'mohammedrisvan16@gmail.com';
 const firebase = initializeApp({ projectId: process.env.VITE_FIREBASE_PROJECT_ID || 'scribeway-8db9d' });
 export const createUploadToken = user => getAuth(firebase).createCustomToken('scribeway-' + user.id, {
   uploadUntil: Date.now() + 5 * 60000, publisher: user.isAdmin === true || user.role === 'creator',
@@ -13,7 +13,7 @@ export const cookieOptions = () => ({
   httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/',
 });
 export function sessionUser(user, ownerVerified = false) {
-  const isAdmin = ownerVerified && user.email === ownerEmail;
+  const isAdmin = ownerVerified && isOwnerEmail(user.email);
   return { _id: user._id, id: user.id, username: user.username, email: user.email,
     bio:user.bio || '', profilePicture: user.profilePicture, createdAt: user.createdAt, isAdmin, role: isAdmin ? 'admin' : user.creatorApproved === true ? 'creator' : 'user' };
 }

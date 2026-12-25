@@ -11,9 +11,9 @@ export function articleMetadata(post, fallbackDescription) {
   };
 }
 
-export function articleSchema(post, url, byline) {
+export function articleSchema(post, url, byline, site) {
   const { published, modified } = articleMetadata(post);
-  const author = { '@type':byline ? 'Person' : 'Organization', name:byline || 'Scribeway' };
+  const author = { '@type':byline ? 'Person' : 'Organization', name:byline || site };
   const article = { '@context':'https://schema.org', '@type':'BlogPosting', headline:post.title, author,
     datePublished:published, dateModified:modified, image:post.image, mainEntityOfPage:url };
   const type = reviewKindType(post.review?.kind);

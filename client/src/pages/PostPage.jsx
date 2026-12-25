@@ -8,6 +8,7 @@ import CommentSection from '@/components/CommentSection';
 import ReviewPanel from '@/components/ReviewPanel';
 import SubjectLinks from '@/components/SubjectLinks';
 import PostCard from '@/components/PostCard';
+import { useSite } from '@/lib/site';
 import { canonicalBase, usePageHead } from '@/lib/usePageHead';
 import { useReadership } from '@/lib/useReadership';
 import ReaderTools from '@/components/ReaderTools';
@@ -17,21 +18,22 @@ import { articlePath, articleText, openText } from '@/lib/article';
 const seed = document.getElementById('initial-article');
 let bootArticle = seed && { ...JSON.parse(seed.textContent), content: document.querySelector('#root .post-content')?.innerHTML || '' };
 
-function articleHead(post) {
+function articleHead(post, site) {
   if (!post) return '';
   const url = new URL(articlePath(post.slug), canonicalBase).href;
   const {title,description} = articleMetadata(post, articleText(openText(post.content)).slice(0, 180));
   return JSON.stringify({ title, url, description, type:'article', image:post.image,
-    schema:articleSchema(post, url, post.byline === 'Scribeway' ? '' : post.byline) });
+    schema:articleSchema(post, url, post.byline === site ? '' : post.byline, site) });
 }
 
 function ArticleReader({ slug }) {
+  const site = useSite();
   const [initial] = useState(() => bootArticle?.slug === slug ? bootArticle : null);
   const [post, setPost] = useState(initial);
   const [state, setState] = useState(initial ? 'ready' : 'loading');
   const [related, setRelated] = useState([]);
   const [attempt, setAttempt] = useState(0);
-  usePageHead(useMemo(() => articleHead(post), [post]));
+  usePageHead(useMemo(() => articleHead(post, site.name), [post, site.name]));
   useReadership(post);
 
   useEffect(() => {

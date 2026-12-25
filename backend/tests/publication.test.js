@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import { app } from '../index.js';
-import { ownerEmail, sessionUser } from '../utils/session.js';
+import { sessionUser } from '../utils/session.js';
+import { ownerEmail } from '../utils/site.js';
 import { cleanArticle, publishedArticles } from '../utils/publication.js';
 import { renderShell } from '../controllers/publicPages.js';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
 
 test('owner authority requires verified owner identity, ignoring legacy flags', () => {
-  const user = { email: ownerEmail, isAdmin: true, role: 'admin' };
+  const user = { email: ownerEmail(), isAdmin: true, role: 'admin' };
   assert.equal(sessionUser(user).isAdmin, false);
   assert.equal(sessionUser({ ...user, email: 'reader@example.org' }, true).isAdmin, false);
   assert.equal(sessionUser(user, true).isAdmin, true);

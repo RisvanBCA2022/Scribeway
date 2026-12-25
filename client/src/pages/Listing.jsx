@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AuthorProfile from '@/components/AuthorProfile';
 import StoryList from '@/components/StoryList';
+import { useSite } from '@/lib/site';
 import { listingDetails, listingSchema } from '@/lib/listings';
 import { canonicalBase, usePageHead } from '@/lib/usePageHead';
 
@@ -10,12 +11,13 @@ const seed = document.getElementById('initial-listing');
 let bootListing = seed && JSON.parse(seed.textContent);
 
 function ListingPage({ kind, value, after }) {
+  const site = useSite();
   const [initial] = useState(() => bootListing && bootListing.kind === kind && bootListing.value === value && bootListing.after === after ? bootListing : null);
   const [author, setAuthor] = useState(initial?.author);
   useEffect(() => { bootListing = null; }, []);
 
   const profile = author || { username:value };
-  const details = listingDetails(kind, value, profile);
+  const details = listingDetails(kind, value, profile, site.name);
   const url = new URL(details.path + (after ? '?after=' + after : ''), canonicalBase).href;
   usePageHead(JSON.stringify({ title:details.title, url, description:details.description,
     type:kind === 'author' ? 'profile' : 'website', schema:listingSchema(kind, details, url, profile) }));

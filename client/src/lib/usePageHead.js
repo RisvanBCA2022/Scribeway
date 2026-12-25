@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
+import { useSite } from './site';
 
-const initialTitle = document.title;
 export const canonicalBase = document.querySelector('link[rel="canonical"]')?.href || location.origin;
 
 // Replaces the server's head tags after client navigation. Pass a serialised
 // head so an unchanged page does not rewrite its tags on every render.
 export function usePageHead(head) {
+  const { name } = useSite();
   useEffect(() => {
     if (!head) return;
     const { title, url, description, type, image, schema } = JSON.parse(head);
@@ -19,7 +20,7 @@ export function usePageHead(head) {
       document.head.append(node);
       nodes.push(node);
     }
-    document.title = title + ' | Scribeway';
+    document.title = title + ' | ' + name;
     add('link', { rel: 'canonical', href: url });
     add('meta', { name: 'description', content: description });
     if (type === 'article') add('meta', { name: 'twitter:card', content: 'summary_large_image' });
@@ -29,7 +30,7 @@ export function usePageHead(head) {
     add('script', { type: 'application/ld+json' }, JSON.stringify(schema));
     return () => {
       nodes.forEach(node => node.remove());
-      document.title = initialTitle.includes(' | Scribeway') ? 'Scribeway' : initialTitle;
+      document.title = name;
     };
-  }, [head]);
+  }, [head, name]);
 }
