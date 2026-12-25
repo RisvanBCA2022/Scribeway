@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import T from 'prop-types';
 import { articleShape } from '@/lib/articleShape';
+import { authorPath } from '@/lib/listings';
 import { articleText, displayDate } from '@/lib/article';
 
 export default function ArticleMeta({ post, readingTime = false, showUpdated = false }) {
@@ -10,7 +11,7 @@ export default function ArticleMeta({ post, readingTime = false, showUpdated = f
   const text = readingTime ? articleText(post.content) : '';
   return (
     <ul className="article-meta" aria-label="Article details">
-      <li className="article-author">{post.userId && post.byline ? <Link to={'/search?author='+encodeURIComponent(post.userId)}>{post.byline}</Link> : post.byline || 'Scribeway'}</li>
+      <li className="article-author">{post.userId && post.byline && post.byline !== 'Scribeway' ? <Link to={authorPath(post.byline)}>{post.byline}</Link> : post.byline || 'Scribeway'}</li>
       {date && <li><time dateTime={published}>{date}</time></li>}
       {showUpdated && updated && updated !== date && new Date(post.updatedAt) > new Date(published) &&
         <li>Updated <time dateTime={post.updatedAt}>{updated}</time></li>}

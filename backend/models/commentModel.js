@@ -14,6 +14,11 @@ const commentSchema = mongoose.Schema(
       type: String,
       required: true,
     },
+    // Replies point at the first comment of their thread, never at another reply.
+    parentId: { type: mongoose.Schema.Types.ObjectId },
+    // The person a reply answers when that was itself a reply.
+    replyTo: { type: String },
+    deleted: { type: Boolean },
     likes: {
       type: Array,
       default: [],
@@ -27,6 +32,8 @@ const commentSchema = mongoose.Schema(
 );
 
 commentSchema.index({ postId: 1, createdAt: -1, _id: -1 });
+
+commentSchema.index({ parentId: 1, createdAt: 1, _id: 1 });
 
 const Comment = mongoose.model('Comment',commentSchema)
 

@@ -18,6 +18,9 @@ const UpdatePost = lazy(() => import("./pages/UpdatePost"))
 import PostPage from "./pages/PostPage"
 import ScrollTop from "./components/Scrolltotop"
 import Search from "./pages/Search"
+import Listing from "./pages/Listing"
+import { formats } from "./lib/formats"
+import { formatPath } from "./lib/listings"
 import ErrorPage from "./components/ErrorPage"
 import RouteBlock from "./components/RouteBlock"
 
@@ -61,6 +64,9 @@ function App() {
       <Route path="/sign-up" element={<Signup />} />
       </Route>
       <Route path="/search" element={<Search />} />
+      {formats.map(format => <Route key={format} path={formatPath(format)} element={<Listing kind="format" format={format} />} />)}
+      <Route path="/topics/:topic" element={<Listing kind="topic" />} />
+      <Route path="/authors/:author" element={<Listing kind="author" />} />
 
       <Route element={<PrivateRoute />}>
       <Route path="/dashboard" element={<Dashboard />} />

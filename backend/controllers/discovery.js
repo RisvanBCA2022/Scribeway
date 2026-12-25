@@ -62,70 +62,78 @@ export function featuredPage(match, direction, offset, limit) {
   ];
 }
 
+export async function findCards(query) {
+  const { category, searchTerm = '', sort, featured } = query;
+  if ((category !== undefined && typeof category !== 'string') || typeof searchTerm !== 'string')
+    throw errorHandler(400, 'Choose one category and search term.');
+  const match = { ...publishedArticles };
+  if (query.author !== undefined) {
+    if (typeof query.author !== 'string' || !/^[a-f0-9]{24}$/i.test(query.author)) throw errorHandler(400,'Invalid author.');
+    match.userId = query.author;
+  }
+  if (query.username !== undefined) {
+    if (typeof query.username !== 'string' || !query.username || query.username.length > 200) throw errorHandler(400,'Invalid author.');
+    const account = await User.findOne({username:query.username}).select('_id').lean();
+    if (!account) return { posts:[] };
+    match.userId = String(account._id);
+  }
+  const series = query.series !== undefined;
+  if (series) {
+    if (!match.userId) throw errorHandler(400,'Choose a series author.');
+    match['series.key'] = seriesName(query.series).toLowerCase();
+  }
+  if (query.tag !== undefined) {
+    if (typeof query.tag !== 'string' || query.tag.length > 40) throw errorHandler(400,'Invalid tag.');
+    match.tags = query.tag.toLowerCase();
+  }
+  if (query.format !== undefined) {
+    if (!formats.includes(query.format)) throw errorHandler(400,'Unknown format.');
+    match.format = query.format === 'article' ? {$in:[null,'article']} : query.format;
+  }
+  if (query.subject !== undefined) {
+    if (typeof query.subject !== 'string' || !query.subject.trim() || query.subject.length > 100)
+      throw errorHandler(400,'Invalid subject.');
+    match.subject = { $regex:'^' + query.subject.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options:'i' };
+  }
+  if (category) match.category = { $in: sectionCategories(category) };
+  if (searchTerm.trim()) {
+    const escaped = searchTerm.trim().slice(0,120).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    match.$and = [{ $or: ['title','content'].map(field => ({ [field]: { $regex: escaped, $options:'i' } })) }];
+  }
+  const direction = sort === 'asc' ? 1 : -1;
+  const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 9));
+  const offset = Math.max(0, parseInt(query.startIndex) || 0);
+  if (!Number.isSafeInteger(offset+limit) || (featured === 'first' && query.after !== undefined))
+    throw errorHandler(400,'Invalid story pagination.');
+  let page;
+  if (series) {
+    if (query.after !== undefined) {
+      if (offset || typeof query.after !== 'string' || !/^[1-9][0-9]{0,3}$/.test(query.after))
+        throw errorHandler(400,'Invalid series cursor.');
+      match['series.part'] = {$gt:Number(query.after)};
+    }
+    page = [{$match:match},{$sort:{'series.part':1}},{$skip:offset},{$limit:limit}];
+  } else {
+    page = featured === 'first' ? featuredPage(match,direction,offset,limit)
+      : releasePage(match,direction,offset,limit,query.after);
+  }
+  const posts = await Post.aggregate([
+    ...page,
+    { $project: { title:1, slug:1, format:1, score:'$review.score', series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
+      snippet: { $substrCP: ['$content', 0, 2500] } } }
+  ]);
+  const ids = posts.map(p => p.userId).filter(id => /^[a-f0-9]{24}$/i.test(id));
+  const authors = await User.find({ _id: { $in: ids } }).select(match.userId ? 'username bio profilePicture' : 'username').lean();
+  const names = new Map(authors.map(author => [String(author._id), author.username]));
+  // Only return a public profile when this page contains that author's live work.
+  const author = match.userId && authors.find(item => String(item._id) === match.userId);
+  return { ...(author && {author}), posts: posts.map(({ userId, snippet:raw, ...card }) => { const snippet = withoutSpoilers(raw); return {
+    ...card, byline: names.get(userId) || 'Scribeway', excerpt: plain(snippet.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || snippet).slice(0, 300)
+  }; }) };
+}
+
 export async function listCards(req, res, next) {
-  try {
-    const { category, searchTerm = '', sort, featured } = req.query;
-    if ((category !== undefined && typeof category !== 'string') || typeof searchTerm !== 'string')
-      throw errorHandler(400, 'Choose one category and search term.');
-    const match = { ...publishedArticles };
-    if (req.query.author !== undefined) {
-      if (typeof req.query.author !== 'string' || !/^[a-f0-9]{24}$/i.test(req.query.author)) throw errorHandler(400,'Invalid author.');
-      match.userId = req.query.author;
-    }
-    const series = req.query.series !== undefined;
-    if (series) {
-      if (!match.userId) throw errorHandler(400,'Choose a series author.');
-      match['series.key'] = seriesName(req.query.series).toLowerCase();
-    }
-    if (req.query.tag !== undefined) {
-      if (typeof req.query.tag !== 'string' || req.query.tag.length > 40) throw errorHandler(400,'Invalid tag.');
-      match.tags = req.query.tag.toLowerCase();
-    }
-    if (req.query.format !== undefined) {
-      if (!formats.includes(req.query.format)) throw errorHandler(400,'Unknown format.');
-      match.format = req.query.format === 'article' ? {$in:[null,'article']} : req.query.format;
-    }
-    if (req.query.subject !== undefined) {
-      if (typeof req.query.subject !== 'string' || !req.query.subject.trim() || req.query.subject.length > 100)
-        throw errorHandler(400,'Invalid subject.');
-      match.subject = { $regex:'^' + req.query.subject.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', $options:'i' };
-    }
-    if (category) match.category = { $in: sectionCategories(category) };
-    if (searchTerm.trim()) {
-      const escaped = searchTerm.trim().slice(0,120).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      match.$and = [{ $or: ['title','content'].map(field => ({ [field]: { $regex: escaped, $options:'i' } })) }];
-    }
-    const direction = sort === 'asc' ? 1 : -1;
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 9));
-    const offset = Math.max(0, parseInt(req.query.startIndex) || 0);
-    if (!Number.isSafeInteger(offset+limit) || (featured === 'first' && req.query.after !== undefined))
-      throw errorHandler(400,'Invalid story pagination.');
-    let page;
-    if (series) {
-      if (req.query.after !== undefined) {
-        if (offset || typeof req.query.after !== 'string' || !/^[1-9][0-9]{0,3}$/.test(req.query.after))
-          throw errorHandler(400,'Invalid series cursor.');
-        match['series.part'] = {$gt:Number(req.query.after)};
-      }
-      page = [{$match:match},{$sort:{'series.part':1}},{$skip:offset},{$limit:limit}];
-    } else {
-      page = featured === 'first' ? featuredPage(match,direction,offset,limit)
-        : releasePage(match,direction,offset,limit,req.query.after);
-    }
-    const posts = await Post.aggregate([
-      ...page,
-      { $project: { title:1, slug:1, format:1, score:'$review.score', series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
-        snippet: { $substrCP: ['$content', 0, 2500] } } }
-    ]);
-    const ids = posts.map(p => p.userId).filter(id => /^[a-f0-9]{24}$/i.test(id));
-    const authors = await User.find({ _id: { $in: ids } }).select(match.userId ? 'username bio profilePicture' : 'username').lean();
-    const names = new Map(authors.map(author => [String(author._id), author.username]));
-    // Only return a public profile when this page contains that author's live work.
-    const author = match.userId && authors.find(item => String(item._id) === match.userId);
-    res.json({ ...(author && {author}), posts: posts.map(({ userId, snippet:raw, ...card }) => { const snippet = withoutSpoilers(raw); return {
-      ...card, byline: names.get(userId) || 'Scribeway', excerpt: plain(snippet.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || snippet).slice(0, 300)
-    }; }) });
-  } catch (err) { next(err); }
+  try { res.json(await findCards(req.query)); } catch (err) { next(err); }
 }
 
 export async function feed(req, res, next) {

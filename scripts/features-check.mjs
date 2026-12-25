@@ -56,6 +56,9 @@ try {
     for (const path of ['/feed.xml','/sitemap.xml']) assert.equal((await request(path)).includes('/posts/road'),live);
     for (const path of [detail,'/api/post/cards?category=travel']) assert.equal((await request(path)).posts.length,Number(live));
     await request('/api/comment/getpostcomments/'+story._id,null,'GET',null,live?200:404);
+    const topic = await request('/topics/travel',null,'GET',null,live?200:404);
+    assert.equal(topic.includes('/posts/road'),live);
+    assert.equal((await request('/sitemap.xml')).includes('/topics/travel'),live);
   }
   await visibility(false);
   await request(bookmark,reader,'PUT',null,404);
@@ -146,6 +149,32 @@ try {
   assert.equal(new Set([...first.comments,...last.comments].map(row=>row._id)).size,19);
   assert.equal((await request(thread)).length,20);
   console.log('Passed profile boundaries, equal timestamp pagination, concurrent insert and legacy thread.');
+  // Replies share a thread, page in order and leave a marker when the first comment goes.
+  const say = (actor,content,replyingTo,status) => request('/api/comment/create',actor,'POST',{userId:actor.user.id,postId:story._id,content,replyingTo},status);
+  const opening = await say(reader,'Opening\nquestion');
+  const answers = [];
+  for (let index=0;index<5;index++) answers.push(await say(author,'Answer '+index,index ? answers[0]._id : opening._id));
+  assert.ok(answers.every(answer=>answer.parentId===opening._id));
+  await say(reader,'x'.repeat(2001),undefined,400);
+  const top = await request(thread+'?limit=1');
+  assert.equal(top.total,26);
+  assert.deepEqual([top.comments[0].replyCount,top.comments[0].replies.length,top.comments[0].replies[1].replyToName],[5,3,'test-writer']);
+  const rest = await request('/api/comment/replies/'+opening._id+'?after='+top.comments[0].nextReply);
+  assert.deepEqual([...top.comments[0].replies,...rest.replies].map(row=>row._id),answers.map(row=>row._id));
+  assert.equal(rest.nextReply,null);
+  await request('/api/comment/deletecomment/'+opening._id,other,'DELETE',undefined,403);
+  await request('/api/comment/deletecomment/'+opening._id,reader,'DELETE');
+  const marker = (await request(thread+'?limit=1')).comments[0];
+  assert.deepEqual([marker.deleted,marker.content,marker.author,marker.replyCount],[true,'',null,5]);
+  await say(reader,'Too late',opening._id,404);
+  await Promise.all(answers.map(answer=>request('/api/comment/deletecomment/'+answer._id,author,'DELETE')));
+  assert.equal(await Comment.countDocuments({postId:story._id}),20);
+  // Listing pages.
+  const profilePage = await request('/authors/test-writer');
+  assert.ok(profilePage.includes('Field notes from the road.') && !profilePage.includes('@example.test'));
+  await request('/authors/test-reader',null,'GET',null,404);
+  await request('/topics/unknown',null,'GET',null,404);
+  console.log('Passed threaded replies, removal markers and server-rendered listing pages.');
   // Reviews, spoilers and checklist progress against real database updates.
   const guide = await request('/api/post/create',author,'POST',{title:'Harbour lanterns',customSlug:'lanterns',status:'published',
     format:'review',subject:'Hollow Tide',review:{kind:'game',score:8.5,good:['Tides']},

@@ -1,6 +1,6 @@
 # Current handoff
 
-Phases 1 and 2 of the Blocks redesign are built: the [look, formats and reading settings](../superpowers/specs/2026-12-25-blocks-redesign-design.md) and [reviews and guides](../superpowers/specs/2026-12-25-reviews-and-guides-design.md). Backend tests, lint, the client build, `test:release` and `features-check` passed on Node 22 against temporary databases. The optional restore drill was not run. Existing posts still need formats chosen. A page explaining the review scale needs the owner's words. Next is phase 3: server-rendered format, topic and author pages, and longer comments with replies.
+Phases 1 to 3 of the Blocks redesign are built: the [look, formats and reading settings](../superpowers/specs/2026-12-25-blocks-redesign-design.md), [reviews and guides](../superpowers/specs/2026-12-25-reviews-and-guides-design.md), and [listing pages and replies](../superpowers/specs/2026-12-25-pages-and-replies-design.md). Backend tests, lint, the client build, `test:release` and `features-check` passed on Node 22 against temporary databases. The optional restore drill was not run. Existing posts still need formats chosen. A page explaining the review scale needs the owner's words. Phase 4, the SaaS groundwork, has not started and needs product decisions from the owner.
 
 ## Earlier work
 

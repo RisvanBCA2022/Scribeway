@@ -1,5 +1,8 @@
 import { seriesLinks } from '../utils/series.js';
-import { featuredPage } from './discovery.js';
+import { featuredPage, findCards } from './discovery.js';
+import { authorPath, formatFromPath, formatPath, listingDetails, listingSchema, topicPath } from '../../shared/listings.js';
+import { formatPlural } from '../../shared/formats.js';
+import { topicName } from '../../shared/topics.js';
 import { articleMetadata, articleSchema } from '../../shared/articleMetadata.js';
 import { readFile } from 'node:fs/promises';
 import Post from '../models/postModel.js';
@@ -21,10 +24,52 @@ export function renderShell(template, title, metadata, markup) {
     .replace('</head>', () => routeMeta + '</head>')
     .replace('<div id="root"></div>', () => '<div id="root">' + markup + '</div>');
 }
+const readTemplate = () => readFile(new URL('../../client/dist/index.html', import.meta.url), 'utf8');
+const safeJson = value => JSON.stringify(value).replaceAll('<', '\\u003c');
+const link = (href, text, rel) => '<a href="' + escape(href) + '"' + (rel ? ' rel="' + rel + '"' : '') + '>' + escape(text) + '</a>';
+const pageSize = 9;
+
+export async function listingPage(req, res, next) {
+  try {
+    const { topic, author:name } = req.params;
+    const format = formatFromPath(req.path);
+    const kind = format ? 'format' : topic !== undefined ? 'topic' : 'author';
+    const value = format || topic || name;
+    const { after } = req.query;
+    if (after !== undefined && !/^-?\d{1,15}-[a-f0-9]{24}$/.test(after)) return res.redirect(req.path);
+    const filter = { format:{format}, topic:{category:topic}, author:{username:name} }[kind];
+    const { posts, author } = await findCards({ ...filter, limit:String(pageSize + 1), ...(after && {after}) });
+    const template = await readTemplate();
+    res.set('Cache-Control', 'no-cache');
+    if (kind !== 'format' && !posts.length) {
+      const account = kind === 'author' && /^[a-f0-9]{24}$/i.test(name) && await User.findById(name).select('username').lean();
+      if (account && account.username !== name) return res.redirect(authorPath(account.username));
+      return res.status(404).send(renderShell(template, 'Page unavailable | Scribeway', '<meta name="robots" content="noindex">',
+        '<main><h1>No stories here</h1><a href="/">Browse articles</a></main>'));
+    }
+    // A header, because the browser replaces the head tags once it takes over.
+    if (!posts.length) res.set('X-Robots-Tag', 'noindex');
+    const more = posts.length > pageSize;
+    const shown = posts.slice(0, pageSize);
+    const last = shown.at(-1);
+    const nextPage = more && '?after=' + new Date(last.publishedAt || last.createdAt).getTime() + '-' + last._id;
+    const details = listingDetails(kind, value, author);
+    const url = new URL(details.path + (after ? '?after=' + after : ''), publicationOrigin()).href;
+    const meta = '<meta name="description" content="' + escape(details.description) + '"><link rel="canonical" href="' + escape(url) + '">' +
+      Object.entries({ 'og:type':kind === 'author' ? 'profile' : 'website', 'og:title':details.title, 'og:description':details.description, 'og:url':url })
+        .map(([key, content]) => '<meta property="' + key + '" content="' + escape(content) + '">').join('') +
+      '<script type="application/ld+json">' + safeJson(listingSchema(kind, details, url, author)) + '</script>';
+    res.send(renderShell(template, details.title + ' | Scribeway', meta,
+      '<main class="utility-page"><a href="/">Scribeway</a><h1>' + escape(details.title) + '</h1><p>' + escape(details.description) + '</p><ul>' +
+      shown.map(post => '<li><h2>' + link(articlePath(post.slug), post.title) + '</h2><p>' + escape(post.description || post.excerpt) + '</p></li>').join('') +
+      '</ul>' + (nextPage ? link(details.path + nextPage, 'Older stories', 'next') : '') + '</main>' +
+      '<script type="application/json" id="initial-listing">' + safeJson({ kind, value, after:after || '', posts, author }) + '</script>'));
+  } catch (err) { next(err); }
+}
 export async function publicPage(req, res, next) {
   try {
     const slug = req.params.slug;
-    const template = await readFile(new URL('../../client/dist/index.html', import.meta.url), 'utf8');
+    const template = await readTemplate();
     res.set('Cache-Control', 'no-cache');
     const origin = publicationOrigin();
     if (!slug) {
@@ -55,6 +100,7 @@ export async function publicPage(req, res, next) {
     const initial = '<script type="application/json" id="initial-article">' + JSON.stringify(seed).replaceAll('<', '\\u003c') + '</script>';
     res.send(renderShell(template, title + ' | Scribeway', meta,
       '<main class="mx-auto max-w-2xl p-3"><a href="/">Scribeway</a><article><h1>' + escape(post.title) +
-      '</h1><p>' + escape(byline) + '</p><div class="post-content">' + body + '</div>' + seriesNav + '</article></main>' + initial));
+      '</h1><p>' + (author ? link(authorPath(byline), byline) : escape(byline)) + ' ' + link(formatPath(post.format), formatPlural(post.format)) + ' ' +
+      link(topicPath(post.category || 'uncategorized'), topicName(post.category)) + '</p><div class="post-content">' + body + '</div>' + seriesNav + '</article></main>' + initial));
   } catch (err) { next(err); }
 }

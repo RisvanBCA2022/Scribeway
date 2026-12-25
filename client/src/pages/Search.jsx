@@ -1,73 +1,10 @@
-import T from 'prop-types';
 import { useEffect, useState } from 'react';
 import { Search as SearchIcon } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import PostCard from '@/components/PostCard';
-import { Button } from '@/components/ui/button';
+import AuthorProfile from '@/components/AuthorProfile';
+import StoryList from '@/components/StoryList';
 import { formatName, formatPlural, formats } from '@/lib/formats';
 import { topics, topicName } from '@/lib/topics';
-
-const pageSize = 9;
-
-function SearchResults({ query }) {
-  const [after, setAfter] = useState(null);
-  const [author,setAuthor] = useState(null);
-  const [stories, setStories] = useState([]);
-  const [more, setMore] = useState(false);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const request = new URLSearchParams(query);
-    request.delete('startIndex');
-    request.delete('after');
-    request.delete('featured');
-    if (!formats.includes(request.get('format'))) request.delete('format');
-    if (after) request.set('after',after);
-    request.set('limit', String(pageSize + 1));
-    async function load() {
-      try {
-        const response = await fetch('/api/post/cards?' + request, { signal: controller.signal });
-        if (!response.ok) throw new Error();
-        const { posts,author:profile } = await response.json();
-        if (controller.signal.aborted) return;
-        if (!after) setAuthor(profile);
-        setStories(previous => {
-          const seen = new Set(previous.map(post=>post._id));
-          return [...previous, ...posts.slice(0,pageSize).filter(post=>!seen.has(post._id))];
-        });
-        setMore(posts.length > pageSize);
-      } catch {
-        if (!controller.signal.aborted) setError(true);
-      } finally {
-        if (!controller.signal.aborted) setBusy(false);
-      }
-    }
-    load();
-    return () => controller.abort();
-  }, [query, after, attempt]);
-
-  return <>
-    {author && <header className="author-profile">
-      {author.profilePicture && <img src={author.profilePicture} alt="" width="64" height="64" referrerPolicy="no-referrer"/>}
-      <div><h2>{author.username}</h2>{author.bio && <p>{author.bio}</p>}</div>
-    </header>}
-    {stories.length > 0 && <p className="discovery-status" aria-live="polite">{stories.length} {stories.length === 1 ? 'story' : 'stories'} shown</p>}
-    {stories.length > 0 && <div className="results-grid">{stories.map(post => <PostCard heading="h2" key={post._id} post={post} />)}</div>}
-    {busy && <p className="notice" role="status">Loading stories…</p>}
-    {error && <div className="notice" role="alert">Stories could not be loaded. <button className="text-action" onClick={() => {
-      setError(false); setBusy(true); setAttempt(value => value + 1);
-    }}>Try again</button></div>}
-    {!busy && !error && !stories.length && <div className="notice">No stories match these filters.</div>}
-    {!busy && !error && more && <div className="pagination-row"><Button variant="outline" onClick={() => {
-      const last = stories.at(-1);
-      setBusy(true);
-      setAfter(new URLSearchParams(query).has('series') ? String(last.series.part) : new Date(last.publishedAt || last.createdAt).getTime()+'-'+last._id);
-    }}>Load more stories</Button></div>}
-  </>;
-}
 
 export default function Search() {
   const [params, setParams] = useSearchParams();
@@ -78,6 +15,7 @@ export default function Search() {
   const subject = params.get('subject')?.trim();
   const term = params.get('searchTerm') || '';
   const sort = params.get('order') || params.get('sort') || 'desc';
+  const [author,setAuthor] = useState(null);
   const [available,setAvailable] = useState([]);
   useEffect(() => { const controller = new AbortController();
     fetch('/api/post/sections',{signal:controller.signal}).then(r=>r.json()).then(data=>setAvailable(data.sections || [])).catch(()=>{});
@@ -126,9 +64,8 @@ export default function Search() {
         {term && <span className="filter-chip">“{term}”</span>}
         {sort === 'asc' && <span className="filter-chip">Oldest first</span>}
       </div><Link className="text-action" to="/search">Clear filters</Link></div>}
-      <SearchResults key={query} query={query} />
+      {author && params.has('author') && <AuthorProfile author={author} />}
+      <StoryList key={query} query={query} onAuthor={setAuthor} />
     </main>
   );
 }
-
-SearchResults.propTypes = { query:T.string.isRequired };

@@ -5,6 +5,7 @@ import ContinueGuides from '@/components/ContinueGuides';
 import StoryTile from '@/components/StoryTile';
 import { articlePath, displayDate } from '@/lib/article';
 import { articleFormat, formatName } from '@/lib/formats';
+import { topicPath } from '@/lib/listings';
 import { editorialSection, topicName } from '@/lib/topics';
 
 export default function Home() {
@@ -65,7 +66,7 @@ export default function Home() {
             <div className="home-side"><ContinueGuides />
             {topics.length > 0 && <section aria-labelledby="topics-heading">
               <div className="section-heading"><h2 id="topics-heading">Topics</h2></div>
-              <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={'/search?category=' + encodeURIComponent(topic)}>{topicName(topic)}</Link></li>)}</ul>
+              <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={topicPath(topic)}>{topicName(topic)}</Link></li>)}</ul>
             </section>}</div>
           </div>}
         </>}

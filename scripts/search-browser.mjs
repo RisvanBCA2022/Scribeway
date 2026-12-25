@@ -138,7 +138,7 @@ export async function checkBrowser(origin, fixture) {
       assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
     }
     await evaluate("document.querySelector('.article-author a').click()");
-    await waitFor("location.search.includes('author=') && document.querySelectorAll('.story-card').length===1");
+    await waitFor("location.pathname.startsWith('/authors/') && document.querySelectorAll('.story-card').length===1");
     await call('Page.navigate',{url:origin+'/posts/browser-writing-test'});
     await waitFor("!!document.querySelector('.next-article [data-related-id] a')");
     const nextUrl = await evaluate("document.querySelector('.next-article [data-related-id] a').href");

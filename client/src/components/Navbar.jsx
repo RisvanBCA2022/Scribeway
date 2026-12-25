@@ -4,6 +4,7 @@ import { Menu, Search, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { DropdownMenuCheckboxes } from './UserDropDown';
 import { formatPlural } from '../lib/formats';
+import { formatPath } from '../lib/listings';
 
 export default function Navbar() {
   const user = useSelector(state => state.user.currentUser);
@@ -35,8 +36,8 @@ export default function Navbar() {
       <div className="mast-top">
         <Link className="publication-brand" to="/">Scribeway</Link>
         <nav id="publication-nav" data-open={open} aria-label="Formats">
-          {activeFormats.map(key => <Link key={key} to={'/search?format=' + key}
-            aria-current={searching && format === key ? 'page' : undefined}><span className="swatch" data-format={key} aria-hidden="true" />{formatPlural(key)}</Link>)}
+          {activeFormats.map(key => <Link key={key} to={formatPath(key)}
+            aria-current={location.pathname === formatPath(key) || (searching && format === key) ? 'page' : undefined}><span className="swatch" data-format={key} aria-hidden="true" />{formatPlural(key)}</Link>)}
           <Link to="/search" aria-current={searching && !location.search ? 'page' : undefined}><span className="swatch" aria-hidden="true" />Everything</Link>
         </nav>
         <div className="mast-actions">

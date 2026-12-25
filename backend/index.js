@@ -4,7 +4,9 @@ import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import path from 'path';
 import { feed } from './controllers/discovery.js';
-import { publicPage } from './controllers/publicPages.js';
+import { formats } from '../shared/formats.js';
+import { formatPath } from '../shared/listings.js';
+import { listingPage, publicPage } from './controllers/publicPages.js';
 import { publicationOrigin } from './utils/publication.js';
 import userRoutes from './routes/user.route.js'
 import authRoutes from './routes/authRoutes.js'
@@ -63,6 +65,8 @@ app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nAllow
 app.get('/feed.xml', feed);
 app.get('/', publicPage);
 app.get('/posts/:slug', publicPage);
+app.get(formats.map(formatPath), listingPage);
+app.get(['/topics/:topic','/authors/:author'], listingPage);
 app.get('/projects', (req, res) => res.redirect('/'));
 app.use(express.static(path.join(__dirname, '/client/dist')))
 

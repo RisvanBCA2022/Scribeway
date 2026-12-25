@@ -2,16 +2,15 @@ import T from 'prop-types';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Textarea } from './ui/textarea';
-import { Button } from './ui/button';
+import CommentForm from './CommentForm';
 import Comment from './Comment';
 
 export default function CommentSection({ postId }) {
   const currentUser = useSelector(state => state.user.currentUser);
-  const [comment, setComment] = useState('');
   const [error, setError] = useState('');
   const [comments, setComments] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [total,setTotal] = useState(0);
+  const [opening,setOpening] = useState(null);
   const [next,setNext] = useState(null);
   const [before,setBefore] = useState(null);
   const [loading,setLoading] = useState(true);
@@ -31,7 +30,8 @@ export default function CommentSection({ postId }) {
         const result = await response.json();
         if (controller.signal.aborted) return;
         setNext(result.next);
-        setComments(previous => before ? [...previous, ...result.comments] : result.comments);
+        setTotal(result.total);
+        setComments(previous => before ? [...previous, ...result.comments.filter(item => !previous.some(seen => seen._id === item._id))] : result.comments);
       } catch {
         if (!controller.signal.aborted) setPageError(true);
       } finally {
@@ -42,25 +42,57 @@ export default function CommentSection({ postId }) {
     return () => controller.abort();
   }, [postId, before, attempt]);
 
-  async function submit(event) {
-    event.preventDefault();
-    if (!comment.trim() || !comments || submitting) return;
-    setSubmitting(true);
-    setError('');
-    try {
-      const response = await fetch('/api/comment/create', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: comment, postId, userId: currentUser._id }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Could not post your comment.');
-      setComment('');
-      setComments(previous => [{...data,author:currentUser}, ...previous]);
-    } catch (reason) {
-      setError(reason.message);
-    } finally {
-      setSubmitting(false);
+  // Change one comment or reply wherever it sits in the list.
+  function change(id, update) {
+    setComments(previous => previous.map(item => item._id === id ? update(item) :
+      { ...item, replies:item.replies.map(reply => reply._id === id ? update(reply) : reply) }));
+  }
+
+  async function send(content, target) {
+    const response = await fetch('/api/comment/create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, postId, userId: currentUser._id, ...(target && {replyingTo:target._id}) }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || 'Could not post your comment.');
+    const added = { ...data, author:currentUser };
+    setTotal(count => count + 1);
+    if (!target) setComments(previous => [{ ...added, replies:[], replyCount:0, nextReply:null }, ...previous]);
+    else {
+      if (target.parentId) added.replyToName = target.author?.username;
+      change(data.parentId, item => ({ ...item, replies:[...item.replies, added], replyCount:item.replyCount + 1 }));
     }
+  }
+
+  async function showReplies(item) {
+    setError('');
+    setOpening(item._id);
+    try {
+      const response = await fetch('/api/comment/replies/' + item._id + '?after=' + item.nextReply);
+      if (!response.ok) throw new Error();
+      const { replies, nextReply } = await response.json();
+      change(item._id, current => {
+        const seen = new Set(current.replies.map(reply => reply._id));
+        const all = [...current.replies, ...replies.filter(reply => !seen.has(reply._id))]
+          .sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt) || (a._id < b._id ? -1 : 1));
+        return { ...current, replies:all, nextReply, replyCount:nextReply ? Math.max(current.replyCount, all.length + 1) : all.length };
+      });
+    } catch {
+      setError('Could not load the other replies.');
+    } finally {
+      setOpening(null);
+    }
+  }
+
+  // Mirrors the server: a comment with replies stays as an empty marker.
+  function removed(item) {
+    setTotal(count => count - 1);
+    setComments(previous => previous.flatMap(root => {
+      if (root._id === item._id) return root.replyCount ? [{ ...root, deleted:true, content:'', author:null, userId:'deleted' }] : [];
+      if (root._id !== item.parentId) return [root];
+      const replyCount = root.replyCount - 1;
+      return root.deleted && !replyCount ? [] : [{ ...root, replyCount, replies:root.replies.filter(reply => reply._id !== item._id) }];
+    }));
   }
 
   async function like(id,liked) {
@@ -72,31 +104,33 @@ export default function CommentSection({ postId }) {
       });
       if (!response.ok) throw new Error();
       const { likes } = await response.json();
-      setComments(previous => previous.map(item => item._id === id ? { ...item, likes, numberOfLikes: likes.length } : item));
+      change(id, item => ({ ...item, likes, numberOfLikes: likes.length }));
     } catch {
       setError('Could not update this reaction.');
     }
   }
 
+  const show = item => <Comment key={item._id} comment={item} onLike={like} onReply={(target, content) => send(content, target)}
+    onSignIn={() => navigate('/sign-in',{state:returnState})}
+    onEdit={content => change(item._id, current => ({ ...current, content }))} onDelete={() => removed(item)} />;
+
   return (
     <section id="discussion" className="discussion" aria-labelledby="discussion-title">
-      <h2 id="discussion-title" className="discussion-title">Comments{comments && ' (' + comments.length + (next ? '+)' : ')')}</h2>
+      <h2 id="discussion-title" className="discussion-title">Comments{comments && ' (' + total + ')'}</h2>
       {error && <p role="alert" className="field-error my-4">{error}</p>}
       {currentUser ? (
-        <form className="form-stack my-4" onSubmit={submit}>
-          <label>Join the discussion<Textarea
-            aria-label="New comment" value={comment} placeholder="Write a comment…" maxLength={200} rows={3}
-            onChange={event => setComment(event.target.value)} /></label>
-          <div className="flex flex-wrap justify-between items-center gap-2">
-            <span className="text-sm text-muted-foreground">{200 - comment.length} characters remaining</span>
-            <Button disabled={submitting || !comment.trim() || !comments}>{submitting ? 'Posting…' : 'Post comment'}</Button>
-          </div>
-        </form>
+        <div className="my-4"><CommentForm label="Join the discussion" name="New comment" placeholder="Write a comment…"
+          action="Post comment" disabled={!comments} onSend={content => send(content)} /></div>
       ) : <p className="my-4 text-sm text-muted-foreground"><Link state={returnState} to="/sign-in" className="text-action">Sign in</Link> to join the discussion.</p>}
       {!next && comments?.length === 0 && <p className="text-sm text-muted-foreground">No comments yet.</p>}
-      <div className="grid gap-4">{comments?.map(item => <Comment key={item._id} comment={item} onLike={like}
-        onEdit={content => setComments(previous => previous.map(candidate => candidate._id === item._id ? { ...candidate, content } : candidate))}
-        onDelete={() => setComments(previous => previous.filter(candidate => candidate._id !== item._id))} />)}</div>
+      <div className="grid gap-4">{comments?.map(item => <div className="comment-thread" key={item._id}>
+        {show(item)}
+        {item.replyCount > 0 && <div className="comment-replies" role="group" aria-label={'Replies to ' + (item.author?.username || 'this comment')}>
+          {item.replies.map(show)}
+          {item.nextReply && <button type="button" className="text-action" disabled={opening === item._id} onClick={() => showReplies(item)}>
+            {opening === item._id ? 'Loading replies…' : 'Show ' + (item.replyCount - item.replies.length) + ' more ' + (item.replyCount - item.replies.length === 1 ? 'reply' : 'replies')}</button>}
+        </div>}
+      </div>)}</div>
       {loading && <p role="status">Loading comments...</p>}
       {pageError && <p role="alert">Comments could not be loaded. <button className="text-action" onClick={()=>{
         setPageError(false); setLoading(true); setAttempt(value=>value+1);

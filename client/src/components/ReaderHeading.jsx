@@ -2,6 +2,7 @@ import T from 'prop-types';
 import { articleShape } from '@/lib/articleShape';
 import { Link } from 'react-router-dom';
 import { articleFormat, formatName } from '@/lib/formats';
+import { formatPath, topicPath } from '@/lib/listings';
 import { topicName } from '@/lib/topics';
 import ArticleMeta from './ArticleMeta';
 import FormatArt from './FormatArt';
@@ -11,9 +12,9 @@ export default function ReaderHeading({ post, preview = false }) {
   const category = post.category || 'uncategorized';
   return (
     <header className="reader-lead" data-format={articleFormat(post.format)}><div className="reader-lead-copy"><div>
-      <p className="tile-kind"><strong>{preview ? formatName(post.format) : <Link to={'/search?format=' + articleFormat(post.format)}>{formatName(post.format)}</Link>}</strong>{' '}
+      <p className="tile-kind"><strong>{preview ? formatName(post.format) : <Link to={formatPath(articleFormat(post.format))}>{formatName(post.format)}</Link>}</strong>{' '}
       {preview ? <span className="reader-section">{topicName(category)}</span> :
-        <Link className="reader-section" to={'/search?category=' + encodeURIComponent(category)}>{topicName(category)}</Link>}{' '}
+        <Link className="reader-section" to={topicPath(category)}>{topicName(category)}</Link>}{' '}
       {post.subject && <span className="reader-subject">{post.subject}</span>}</p>
       {post.series?.name && <div className="series-byline">
         {preview ? post.series.name : <Link to={'/search?'+new URLSearchParams({author:post.userId,series:post.series.name})}>{post.series.name}</Link>}
