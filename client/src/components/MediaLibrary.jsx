@@ -42,7 +42,7 @@ export default function MediaLibrary({ onChoose, disabled }) {
 
   function show() {
     setTerm(''); setSelected(null); setImages([]); setNext(null); setCursor(null);
-    setLoading(true); setError(false); setOpen(true);
+    setLoading(true); setError(false); setOpen(true); setRetry(value=>value+1);
     dialog.current.showModal();
   }
   function choose(kind) {
@@ -52,7 +52,10 @@ export default function MediaLibrary({ onChoose, disabled }) {
   const matching = images.filter(item=>[item.title,item.alt,item.credit].join(' ').toLowerCase().includes(term.trim().toLowerCase()));
   return <>
     <Button type="button" variant="outline" onClick={show} disabled={disabled} aria-haspopup="dialog">Reuse an image</Button>
-    {createPortal(<dialog ref={dialog} onClose={()=>setOpen(false)} className="media-library form-stack" aria-labelledby="media-title">
+    {createPortal(<dialog ref={dialog} onClose={()=>{
+      // The close event arrives late, so ignore it if the library was reopened.
+      if (!dialog.current.open) setOpen(false);
+    }} className="media-library form-stack" aria-labelledby="media-title">
       <header><h2 id="media-title">Image library</h2>
         <button className="text-action" type="button" onClick={()=>dialog.current.close()}>Close</button>
       </header>

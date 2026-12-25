@@ -380,6 +380,11 @@ try {
       await waitFor("!!document.querySelector('.media-selection input')");
     };
     await openMedia(0);
+    // Reopening before the browser reports the close must still load the images.
+    await evaluate("document.querySelector('.media-library header button').click();document.querySelector('.editor-details button[aria-haspopup=dialog]').click()");
+    await waitFor("document.querySelectorAll('.media-library[open] .media-grid button').length===2");
+    await evaluate("document.querySelector('.media-grid button').click()");
+    await waitFor("!!document.querySelector('.media-selection input')");
     assert.equal(await evaluate("document.querySelector('.media-selection input').value"),'Clouds');
     await evaluate("document.querySelector('.media-selection button').click()");
     await waitFor("!!document.querySelector('.cover-thumb')");
