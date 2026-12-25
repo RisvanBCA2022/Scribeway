@@ -13,9 +13,6 @@ export default defineConfig({
       }
     }
   },
-  build: {
-    rolldownOptions: { input: { app: path.resolve(import.meta.dirname, "index.html"), design: path.resolve(import.meta.dirname, "design/index.html") } },
-  },
   plugins: [react()],
   resolve: {
     alias: {

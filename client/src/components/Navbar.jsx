@@ -2,23 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Search, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
-import { ModeToggle } from './mode-toggle';
 import { DropdownMenuCheckboxes } from './UserDropDown';
-import { topicName } from '../lib/topics';
+import { formatPlural } from '../lib/formats';
 
 export default function Navbar() {
   const user = useSelector(state => state.user.currentUser);
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [activeSections, setActiveSections] = useState([]);
+  const [activeFormats, setActiveFormats] = useState([]);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/post/sections', { signal: controller.signal }).then(res => res.ok ? res.json() : null)
-      .then(data => { if (data) setActiveSections(data.sections.slice(0,5)); }).catch(() => {});
+      .then(data => { if (data?.formats) setActiveFormats(data.formats.filter(format => format !== 'article')); }).catch(() => {});
     return () => controller.abort();
   }, [location.pathname]);
   const menuButton = useRef(null);
-  const category = new URLSearchParams(location.search).get('category');
+  const searching = location.pathname === '/search';
+  const format = new URLSearchParams(location.search).get('format');
 
   useEffect(() => setOpen(false), [location.key]);
 
@@ -33,23 +33,22 @@ export default function Navbar() {
     <header className="publication-mast" onKeyDown={handleEscape}>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <div className="mast-top">
-        <Link className="publication-brand" to="/">Scribeway<span aria-hidden="true">.</span></Link>
-        <div className="mast-actions">
-          <Link className="icon-action" to="/search" aria-label="Search articles"><Search size={18} /></Link>
-          <span className="desktop-theme"><ModeToggle /></span>
-          {user ? <DropdownMenuCheckboxes /> : <Link className="mast-sign-in" to="/sign-in">Sign in</Link>}
-        </div>
-        <button type="button" className="icon-action mast-menu" ref={menuButton} aria-expanded={open}
-          aria-controls="publication-nav" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(value => !value)}>
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
-        <nav id="publication-nav" data-open={open} aria-label="Publication sections">
-          <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined}>Home</Link>
-          {activeSections.map(key => <Link key={key} to={'/search?category=' + encodeURIComponent(key)}
-            aria-current={location.pathname === '/search' && category === key ? 'page' : undefined}>{topicName(key)}</Link>)}
-          <Link to="/about" aria-current={location.pathname === '/about' ? 'page' : undefined}>About</Link>
-          <span className="mobile-theme"><ModeToggle /> Appearance</span>
+        <Link className="publication-brand" to="/">Scribeway</Link>
+        <nav id="publication-nav" data-open={open} aria-label="Formats">
+          {activeFormats.map(key => <Link key={key} to={'/search?format=' + key}
+            aria-current={searching && format === key ? 'page' : undefined}><span className="swatch" data-format={key} aria-hidden="true" />{formatPlural(key)}</Link>)}
+          <Link to="/search" aria-current={searching && !location.search ? 'page' : undefined}><span className="swatch" aria-hidden="true" />Everything</Link>
         </nav>
+        <div className="mast-actions">
+          <Link className="icon-action" to="/search" aria-label="Search articles"><Search size={20} /></Link>
+          <Link className="icon-action type-action" to="/settings" aria-label="Reading settings" aria-current={location.pathname === '/settings' ? 'page' : undefined}>Aa</Link>
+          {(user?.isAdmin || user?.role === 'creator') && <Link className="solid-action mast-write" to="/create-post">Write</Link>}
+          {user ? <DropdownMenuCheckboxes /> : <Link className="mast-sign-in" to="/sign-in">Sign in</Link>}
+          <button type="button" className="icon-action mast-menu" ref={menuButton} aria-expanded={open}
+            aria-controls="publication-nav" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(value => !value)}>
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
     </header>
   );

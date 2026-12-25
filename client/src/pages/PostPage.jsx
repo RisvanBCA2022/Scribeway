@@ -1,3 +1,4 @@
+import { articleMetadata } from '../../../shared/articleMetadata';
 import T from 'prop-types';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -6,6 +7,7 @@ import ArticleBody from '@/components/ArticleBody';
 import CommentSection from '@/components/CommentSection';
 import PostCard from '@/components/PostCard';
 import { useReadership } from '@/lib/useReadership';
+import ReaderTools from '@/components/ReaderTools';
 import ReaderHeading from '@/components/ReaderHeading';
 import { articlePath, articleText } from '@/lib/article';
 
@@ -18,7 +20,7 @@ function useArticleMetadata(post) {
   useEffect(() => {
     if (!post) return;
     const url = new URL(articlePath(post.slug), initialCanonical || location.origin).href;
-    const description = post.description || articleText(post.content).slice(0, 180);
+    const {title,description,published,modified} = articleMetadata(post, articleText(post.content).slice(0, 180));
     const existing = document.querySelectorAll('[data-publication-head], meta[name="description"]');
     existing.forEach(node => node.remove());
     const nodes = [];
@@ -30,18 +32,18 @@ function useArticleMetadata(post) {
       document.head.append(node);
       nodes.push(node);
     }
-    document.title = post.title + ' | Scribeway';
+    document.title = title + ' | Scribeway';
     add('link', { rel: 'canonical', href: url });
     add('meta', { name: 'description', content: description });
     add('meta', { name: 'twitter:card', content: 'summary_large_image' });
-    const openGraph = { type: 'article', url, title: post.title, description, image: post.image };
+    const openGraph = { type: 'article', url, title, description, image: post.image };
     for (const [key, value] of Object.entries(openGraph)) {
       if (value) add('meta', { property: 'og:' + key, content: value });
     }
     add('script', { type: 'application/ld+json' }, JSON.stringify({
       '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title,
-      mainEntityOfPage: url, image: post.image, datePublished: post.publishedAt || post.createdAt,
-      dateModified: post.updatedAt, author: {
+      mainEntityOfPage: url, image: post.image, datePublished: published,
+      dateModified: modified, author: {
         '@type': post.byline ? 'Person' : 'Organization', name: post.byline || 'Scribeway',
       },
     }));
@@ -121,11 +123,22 @@ function ArticleReader({ slug }) {
     <main id="main-content" tabIndex={-1} className="reader-page">
       <article>
         <ReaderHeading post={post} />
+        <ReaderTools post={post}/>
         <ArticleCover post={post} priority className="reader-cover" />
         {post.imageCredit && <p className="cover-credit">{post.imageCredit}</p>}
         <ArticleBody html={post.content} />
         {post.tags?.length > 0 && <nav className="reading-column filter-list" aria-label="Article tags">{post.tags.map(tag=><Link key={tag} className="filter-chip" to={'/search?tag='+encodeURIComponent(tag)}>{tag}</Link>)}</nav>}
       </article>
+      {post.series && <nav className="reading-column series-nav" aria-label="Article series">
+        <Link className="story-link" to={'/search?'+new URLSearchParams({author:post.userId,series:post.series.name})}>All parts of {post.series.name}</Link>
+        <div>{['previous','next'].map(direction=>{
+          const item = post.seriesLinks?.[direction];
+          return item && <Link key={direction} rel={direction==='next'?'next':'prev'} to={articlePath(item.slug)}>
+            <span>{direction==='next'?'Next':'Previous'} / Part {item.series.part}</span>
+            {item.title}
+          </Link>;
+        })}</div>
+      </nav>}
       <nav className="reading-column next-article" aria-labelledby="next-article-heading">
         <h2 id="next-article-heading">Read next</h2>
         {related.length > 0 ? (

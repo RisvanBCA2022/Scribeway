@@ -1,6 +1,6 @@
 import T from 'prop-types';
 import { ThumbsUp } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { displayDate } from '@/lib/article';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -10,26 +10,14 @@ import ConfirmRemoval from './ConfirmRemoval';
 
 export default function Comment({ comment, onLike, onEdit, onDelete }) {
   const currentUser = useSelector(state => state.user.currentUser);
-  const [user, setUser] = useState(null);
+  const user = comment.author;
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(comment.content);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [reacting,setReacting] = useState(false);
   const liked = Boolean(currentUser && comment.likes?.includes(currentUser._id));
 
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch('/api/user/' + comment.userId, { signal: controller.signal });
-        if (response.ok) setUser(await response.json());
-      } catch {
-        // The comment can still be read when its author's profile is unavailable.
-      }
-    }
-    load();
-    return () => controller.abort();
-  }, [comment.userId]);
 
   async function save(event) {
     event.preventDefault();
@@ -66,7 +54,11 @@ export default function Comment({ comment, onLike, onEdit, onDelete }) {
       </form> : <>
         <p>{comment.content}</p>
         <div className="comment-actions">
-          <button type="button" className="icon-action" aria-label="Like comment" aria-pressed={liked} onClick={() => onLike(comment._id)}><ThumbsUp size={17} /></button>
+          <button type="button" className="icon-action" aria-label="Like comment" aria-pressed={liked} disabled={reacting} onClick={async () => {
+            setReacting(true);
+            try { await onLike(comment._id,!liked); }
+            finally { setReacting(false); }
+          }}><ThumbsUp size={17} /></button>
           {comment.numberOfLikes > 0 && <span className="text-muted-foreground">{comment.numberOfLikes} {comment.numberOfLikes === 1 ? 'like' : 'likes'}</span>}
           {currentUser?._id === comment.userId && <>
             <button type="button" className="text-action" onClick={() => {
@@ -80,4 +72,4 @@ export default function Comment({ comment, onLike, onEdit, onDelete }) {
   );
 }
 
-Comment.propTypes = { comment: T.shape({ _id:T.string, content:T.string, likes:T.arrayOf(T.string), userId:T.string, createdAt:T.string, numberOfLikes:T.number }).isRequired, onLike:T.func, onEdit:T.func, onDelete:T.func };
+Comment.propTypes = { comment: T.shape({ _id:T.string, content:T.string, author:T.shape({username:T.string,profilePicture:T.string}), likes:T.arrayOf(T.string), userId:T.string, createdAt:T.string, numberOfLikes:T.number }).isRequired, onLike:T.func, onEdit:T.func, onDelete:T.func };

@@ -9,7 +9,19 @@
     <meta name="author" content="Risvan T" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap" />
+    <!-- Browsers download a font file only when the page uses it, so this costs one reading font per visit. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400..800;1,400..800&amp;family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Hanken+Grotesk:ital,wght@0,400..800;1,400..800&amp;family=Literata:ital,opsz,wght@0,7..72,400..800;1,7..72,400..800&amp;display=swap" />
+    <script>
+      // Apply reading settings before the first paint. PreferencesProvider validates them afterwards.
+      (function () {
+        var root = document.documentElement, saved = {};
+        try { saved = JSON.parse(localStorage.getItem('scribeway-reading')) || { theme: localStorage.getItem('vite-ui-theme') }; } catch (error) { /* Use the defaults. */ }
+        var theme = saved.theme;
+        if (['light', 'dark', 'dim'].indexOf(theme) < 0) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.className = theme === 'dim' ? 'dark dim' : theme;
+        ['font', 'size', 'width'].forEach(function (key) { if (saved[key]) root.setAttribute('data-' + key, saved[key]); });
+      })();
+    </script>
     <link rel="alternate" type="application/rss+xml" title="Scribeway" href="/feed.xml" />
     <title>Scribeway - Explore Insightful Articles</title>
   </head>

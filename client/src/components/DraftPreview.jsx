@@ -4,21 +4,20 @@ import { Eye } from 'lucide-react';
 import ArticleCover from './ArticleCover';
 import ReaderHeading from './ReaderHeading';
 import { Button } from './ui/button';
-import { useTheme } from '@/lib/theme';
+import { rootAttributes, usePreferences } from '@/lib/preferences';
 import themeStyles from '../theme.css?raw';
 import articleStyles from '../reading.css?raw';
 
-const fontUrl = 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap';
+const fontUrl = document.querySelector('link[rel="stylesheet"][href^="https://fonts.googleapis.com"]')?.href || '';
 const policy = "default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'";
 
 export default function DraftPreview({ draft }) {
   const [open, setOpen] = useState(false);
-  const { theme } = useTheme();
-  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy +
+  const { preferences } = usePreferences();
+  const attributes = Object.entries(rootAttributes(preferences)).map(([name,value]) => name + '="' + value + '"').join(' ');
+  const html = '<!doctype html><html lang="en" ' + attributes + '><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy +
     '"><link rel="stylesheet" href="' + fontUrl.replaceAll('&', '&amp;') + '"><style>' + themeStyles + articleStyles +
-    'body{margin:16px;background:var(--surface);color:var(--ink)}</style></head><body class="' + (dark ? 'dark' : 'light') +
-    '"><div class="post-content">' + (draft.content || '') + '</div></body></html>';
+    'body{margin:16px;background:var(--surface);color:var(--ink)}</style></head><body><div class="post-content">' + (draft.content || '') + '</div></body></html>';
 
   return (
     <section className="preview-area">

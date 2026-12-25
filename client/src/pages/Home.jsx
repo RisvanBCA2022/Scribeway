@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import ArticleCover from '@/components/ArticleCover';
-import ArticleMeta from '@/components/ArticleMeta';
-import PostCard from '@/components/PostCard';
-import { articleExcerpt, articlePath } from '@/lib/article';
-import { editorialSection, sections, topicName } from '@/lib/topics';
+import StoryTile from '@/components/StoryTile';
+import { articlePath, displayDate } from '@/lib/article';
+import { articleFormat, formatName } from '@/lib/formats';
+import { editorialSection, topicName } from '@/lib/topics';
 
 export default function Home() {
   const [stories, setStories] = useState(null);
@@ -30,13 +29,9 @@ export default function Home() {
 
   const [lead, ...rest] = stories || [];
   const others = rest.sort((a,b) => new Date(b.publishedAt || b.createdAt) - new Date(a.publishedAt || a.createdAt));
-  const summary = lead ? articleExcerpt(lead, 220) : '';
-  const latest = others.slice(0, 6);
-  const remaining = others.slice(latest.length);
-  const digest = [...new Set([...sections,...remaining.map(post => editorialSection(post.category)).filter(Boolean)])].map(section => ({
-    section,
-    posts: remaining.filter(post => editorialSection(post.category) === section).slice(0, 3),
-  })).filter(group => group.posts.length >= 2);
+  const side = others.slice(0, 2);
+  const latest = others.slice(2, 12);
+  const topics = [...new Set((stories || []).map(post => editorialSection(post.category)).filter(topic => topic && topic !== 'uncategorized'))];
 
   function retry() {
     setFailed(false);
@@ -49,26 +44,28 @@ export default function Home() {
         : !stories ? <p className="notice" role="status">Loading stories…</p>
         : !lead ? <div className="notice"><h1>Our first stories are on their way.</h1></div>
         : <>
-          <article className="publication-lead lead-grid">
-            <div className="lead-copy">
-              <Link className="reader-section" to={'/search?category=' + encodeURIComponent(lead.category || 'uncategorized')}>{topicName(lead.category)}</Link>
-              <h1><Link to={articlePath(lead.slug)}>{lead.title}</Link></h1>
-              {summary && <p className="lead-summary">{summary}</p>}
-              <ArticleMeta post={lead} readingTime />
-              <Link className="solid-action" to={articlePath(lead.slug)}>Read the story <ArrowRight size={16} aria-hidden="true" /></Link>
-            </div>
-            <ArticleCover post={lead} priority className="lead-cover" />
-          </article>
-          {latest.length > 0 && <section className="story-section" aria-labelledby="latest-heading">
-            <div className="section-heading"><h2 id="latest-heading">Latest stories</h2><Link className="text-action" to="/search">Browse all <ArrowRight size={16} aria-hidden="true" /></Link></div>
-            <div className="results-grid">{latest.map(post => <PostCard post={post} key={post._id} />)}</div>
-          </section>}
-          {digest.map(({ section, posts }) => <section className="story-section" key={section} aria-labelledby={'heading-' + section}>
-            <div className="section-heading"><h2 id={'heading-' + section}>{topicName(section)}</h2>
-              <Link className="text-action" to={'/search?category=' + encodeURIComponent(section)}>More {topicName(section)} <ArrowRight size={16} aria-hidden="true" /></Link>
-            </div>
-            <div className="results-grid">{posts.map(post => <PostCard post={post} key={post._id} />)}</div>
-          </section>)}
+          <div className="tile-grid" data-side={side.length}>
+            <StoryTile post={lead} lead />
+            {side.map(post => <StoryTile post={post} key={post._id} />)}
+          </div>
+          {(latest.length > 0 || topics.length > 0) && <div className="home-lists">
+            {latest.length > 0 && <section aria-labelledby="latest-heading">
+              <div className="section-heading"><h2 id="latest-heading">Latest</h2><Link className="text-action" to="/search">Browse everything <ArrowRight size={16} aria-hidden="true" /></Link></div>
+              <ul className="latest-list">{latest.map(post => {
+                const published = post.publishedAt || post.createdAt;
+                return <li key={post._id}>
+                  <span className="latest-format"><span className="swatch" data-format={articleFormat(post.format)} aria-hidden="true" />{formatName(post.format)}</span>
+                  <Link to={articlePath(post.slug)}>{post.title}</Link>
+                  <span className="latest-topic">{topicName(post.category)}</span>
+                  <time dateTime={published}>{displayDate(published)}</time>
+                </li>;
+              })}</ul>
+            </section>}
+            {topics.length > 0 && <section aria-labelledby="topics-heading">
+              <div className="section-heading"><h2 id="topics-heading">Topics</h2></div>
+              <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={'/search?category=' + encodeURIComponent(topic)}>{topicName(topic)}</Link></li>)}</ul>
+            </section>}
+          </div>}
         </>}
     </main>
   );

@@ -15,7 +15,7 @@ export const cookieOptions = () => ({
 export function sessionUser(user, ownerVerified = false) {
   const isAdmin = ownerVerified && user.email === ownerEmail;
   return { _id: user._id, id: user.id, username: user.username, email: user.email,
-    profilePicture: user.profilePicture, createdAt: user.createdAt, isAdmin, role: isAdmin ? 'admin' : user.creatorApproved === true ? 'creator' : 'user' };
+    bio:user.bio || '', profilePicture: user.profilePicture, createdAt: user.createdAt, isAdmin, role: isAdmin ? 'admin' : user.creatorApproved === true ? 'creator' : 'user' };
 }
 export function issueSession(res, user, ownerVerified = false, googleVerified = false) {
   const token = jwt.sign({ id: user.id, version: user.sessionVersion ?? 0, ownerVerified, googleVerified }, process.env.JWT_SECRET,

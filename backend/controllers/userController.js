@@ -15,17 +15,24 @@ export const updateUser = async (req, res, next) => {
   if (req.user.id !== req.params.userId) {
     return next(errorHandler(403, "You are not allowed to update this user"));
   }
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body))
+    return next(errorHandler(400, 'Invalid profile.'));
+  if (req.body.bio !== undefined && (typeof req.body.bio !== 'string' || req.body.bio.length > 300))
+    return next(errorHandler(400, 'Use a biography of up to 300 characters.'));
+  if (req.body.profilePicture !== undefined && (typeof req.body.profilePicture !== 'string' ||
+      req.body.profilePicture.length > 4096 || !/^https:\/\//i.test(req.body.profilePicture)))
+    return next(errorHandler(400, 'Use an HTTPS profile image.'));
   if (req.body.email !== undefined && req.body.email !== req.user.email) {
     return next(errorHandler(400, "Email changes require verification and are unavailable."));
   }
-  if (req.body.password) {
+  if (req.body.password !== undefined) {
     if (typeof req.body.password !== 'string' || req.body.password.length < 8 || Buffer.byteLength(req.body.password) > 72) {
       return next(errorHandler(400, "Use at least 8 characters and no more than 72 bytes"));
     }
     req.body.password = await bcryptjs.hash(req.body.password, 10);
   }
-  if (req.body.username) {
-    if (req.body.username.length < 7 || req.body.username.length > 20) {
+  if (req.body.username !== undefined) {
+    if (typeof req.body.username !== 'string' || req.body.username.length < 7 || req.body.username.length > 20) {
       return next(
         errorHandler(400, "Username must be between 7 and 20 characters")
       );
@@ -49,13 +56,13 @@ export const updateUser = async (req, res, next) => {
         ...(req.body.password ? { $inc: { sessionVersion: 1 }, $unset: { resetDigest:1, resetExpires:1 } } : {}),
         $set: {
           username: req.body.username,
-
+          bio: req.body.bio,
           profilePicture: req.body.profilePicture,
           password: req.body.password,
           ...(req.body.password && req.user.googleVerified ? { linkedPasswordVerified: true } : {}),
         },
       },
-      { new: true }
+      { new: true, runValidators:true }
     );
 
     if (!updatedUser) return next(errorHandler(404, "User not found"));

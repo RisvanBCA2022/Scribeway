@@ -1,14 +1,14 @@
 import { lazy, Suspense, useEffect } from "react"
-import { BrowserRouter,Routes,Route } from "react-router-dom"
+import { BrowserRouter,Routes,Route,Navigate } from "react-router-dom"
 import Home from "./pages/Home"
 import About from "./pages/About"
 const Signin = lazy(() => import("./pages/Signin"))
 const PasswordRecovery = lazy(() => import('./pages/PasswordRecovery'))
 const Signup = lazy(() => import("./pages/Signup"))
 const Dashboard = lazy(() => import("./pages/Dashboard"))
-import Projects from "./pages/Projects"
+const Settings = lazy(() => import('./pages/Settings'))
 import Header from "./components/Navbar"
-import { ThemeProvider } from "./components/themeprovider"
+import PreferencesProvider from './components/PreferencesProvider'
 import { Toaster } from "react-hot-toast"
 import Footer from "./components/Footer"
 import PrivateRoute from "./components/PrivateRoute"
@@ -47,7 +47,7 @@ function App() {
   },[id,dispatch]);
 
   return (
-    <ThemeProvider>
+    <PreferencesProvider>
     <BrowserRouter>
       <ScrollTop />
     <Header />
@@ -70,7 +70,8 @@ function App() {
       <Route path="/update-post/:postId" element={<UpdatePost />} />
 
       </Route>
-      <Route path="/projects" element={<Projects />} />
+      <Route path="/projects" element={<Navigate to="/" replace />} />
+      <Route path="/settings" element={<Settings />} />
       <Route path="/posts/:postSlug" element={<PostPage />} />
       <Route path="*" element={<ErrorPage />} />
     </Routes>
@@ -79,7 +80,7 @@ function App() {
     </BrowserRouter>
     <Toaster toastOptions={{ style: { background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--rule)" } }} />
 
-    </ThemeProvider>
+    </PreferencesProvider>
   )
 }
 

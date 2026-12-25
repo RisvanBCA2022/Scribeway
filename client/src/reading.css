@@ -1,48 +1,47 @@
 .post-content {
   min-width: 0;
   overflow-wrap: anywhere;
-  font: 400 clamp(18px, 2.2vw, 20px)/1.7 var(--serif);
+  font: 400 var(--read-size)/1.7 var(--sans);
   color: var(--ink);
 }
 
-.post-content :where(p, ul, ol, dl, pre, blockquote, table, figure) { margin: 0 0 1.1em; }
+.post-content :where(p, ul, ol, dl, pre, blockquote, table, figure) { margin: 0 0 1.15em; }
 .post-content :where(h1, h2, h3, h4, h5, h6) {
-  margin: 1.5em 0 .48em;
-  font-weight: 600;
-  line-height: 1.16;
+  margin: 1.4em 0 .5em;
+  font-family: var(--head);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.03em;
   text-wrap: balance;
 }
-.post-content :where(h1, h2) { font-size: clamp(26px, 4vw, 32px); }
-.post-content :where(h3, h4) { font-size: 24px; }
-.post-content :where(h5, h6) { font-size: 20px; }
-.post-content :first-child { margin-top: 0; }
+.post-content :where(h1, h2) { font-size: 1.68em; }
+.post-content :where(h3, h4) { font-size: 1.32em; letter-spacing: -.02em; }
+.post-content :where(h5, h6) { font-size: 1.1em; letter-spacing: -.01em; }
+.post-content > :first-child { margin-top: 0; }
 .post-content :where(ul, ol) { padding-inline-start: 1.5em; }
 .post-content ul { list-style: disc; }
 .post-content ol { list-style: decimal; }
 .post-content li + li { margin-top: .28em; }
 .post-content li :where(ul, ol, p) { margin-bottom: 0; }
 .post-content a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .16em; }
-.post-content blockquote { padding-inline-start: 1em; border-inline-start: 3px solid var(--accent-ink); font-style: italic; }
+.post-content blockquote { padding: .2em 0 .2em 1em; border-inline-start: 6px solid var(--ink); font-size: 1.1em; line-height: 1.5; }
 .post-content :where(code, pre, kbd) { font: 400 .82em/1.65 var(--mono); }
-.post-content :not(pre) > code { border-radius: .25em; padding: .1em .3em; background: var(--surface); border: 1px solid var(--rule); }
+.post-content :not(pre) > code { padding: .1em .3em; background: var(--soft-surface); }
 .post-content pre {
   overflow-x: auto;
   max-width: 100%;
   padding: 16px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: var(--surface);
+  background: var(--soft-surface);
   white-space: pre;
   overflow-wrap: normal;
 }
 .post-content pre code { font: inherit; }
-.post-content img { display: block; max-width: 100%; height: auto; margin: 1em auto; border-radius: 6px; }
-.next-article { margin-block: 2rem; padding-block: 1rem; border-block: 1px solid var(--rule); }
-.next-article h2 { font-family: var(--serif); font-size: 1.4rem; margin: 0 0 .5rem; }
+.post-content img { display: block; max-width: 100%; height: auto; margin: 1em auto; }
 .post-content table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
 .post-content :where(th, td) { border: 1px solid var(--rule); padding: .4em .7em; text-align: start; }
-.post-content th { background: var(--surface); }
-.post-content hr { margin: 1.75em 0; border: 0; border-top: 1px solid var(--rule); }
+.post-content th { background: var(--soft-surface); }
+.post-content hr { margin: 1.75em 0; border: 0; border-top: 2px solid var(--ink); }
 .post-content .ql-align-center { text-align: center; }
 .post-content .ql-align-right { text-align: right; }
 .post-content .ql-align-justify { text-align: justify; }

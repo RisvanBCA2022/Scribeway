@@ -52,7 +52,7 @@ export const fetchPost = createAsyncThunk(
   "post/fetchPost",
   async (postId, { rejectWithValue }) => {
     try {
-      const res = await fetch(`/api/post/workspace?postId=${postId}`);
+      const res = await fetch(`/api/post/workspace?postId=${encodeURIComponent(postId)}`);
       const data = await res.json();
       if (!res.ok) {
         return rejectWithValue(data.message);

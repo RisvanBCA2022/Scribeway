@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 
-export async function checkBrowser(origin, fixture) {
+export async function withChrome(check) {
   const profile = await mkdtemp(join(tmpdir(),'scribeway-filter-'));
   const binary = process.env.CHROME_BIN || (process.platform==='win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'google-chrome');
   const chrome = spawn(binary,['--headless=new','--disable-extensions','--disable-background-networking','--user-data-dir='+profile,'--remote-debugging-port=0','about:blank'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
@@ -26,9 +26,15 @@ export async function checkBrowser(origin, fixture) {
     await once(socket,'open');
     let sequence=0;
     const pending=new Map();
+    const failures = [];
     socket.onmessage=event=>{
       const msg=JSON.parse(event.data);
-      if (msg.method==='Runtime.exceptionThrown') console.error(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+      if (msg.method==='Runtime.exceptionThrown') failures.push(msg.params.exceptionDetails.exception?.description?.slice(0,600) || msg.params.exceptionDetails.text);
+      if (msg.method==='Network.responseReceived') {
+        const {status,url} = msg.params.response;
+        if (status >= 500 && url.startsWith('http://127.0.0.1:'))
+          failures.push(status+' '+new URL(url).pathname);
+      }
       pending.get(msg.id)?.(msg);
       pending.delete(msg.id);
     };
@@ -51,10 +57,30 @@ export async function checkBrowser(origin, fixture) {
         if(await evaluate(expression)) return;
         await delay(75);
       }
-      throw Error('Timed out checking '+expression);
+      const state = await evaluate("location.pathname+' '+document.readyState+' '+document.documentElement.className");
+      throw Error('Timed out checking '+expression+' at '+state+' '+failures.join(', '));
     }
     await call('Runtime.enable');
+    await call('Network.enable');
+    // Keep browser fixtures independent of external fonts, avatars and storage.
+    await call('Network.setBlockedURLs',{urls:['https://*']});
+    await check({call,evaluate,waitFor});
+    assert.deepEqual(failures,[],'Chrome reported exceptions or server errors: '+failures.join(', '));
+  } finally {
+    clearTimeout(stop); socket?.close(); chrome.kill();
+  }
+}
+
+export async function checkBrowser(origin, fixture) {
+  await withChrome(async ({call,evaluate,waitFor})=>{
     await call('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:false});
+    await call('Page.navigate',{url:origin+'/robots.txt'});
+    await waitFor("location.pathname==='/robots.txt'");
+    const retired = JSON.stringify({user:JSON.stringify({currentUser:{_id:'1',username:'saved-in-2024'}}),_persist:JSON.stringify({version:1,rehydrated:true})});
+    await evaluate('localStorage.setItem("persist:root",'+JSON.stringify(retired)+')');
+    await call('Page.navigate',{url:origin+'/'});
+    await waitFor("!!document.querySelector('.publication-home h1') && !!document.querySelector('.mast-sign-in')");
+    console.log('Passed loading with a retired saved session.');
     await call('Page.navigate',{url:origin+'/search'});
     await waitFor("document.querySelectorAll('.story-card').length===9");
     await evaluate("document.querySelector('.pagination-row button').click()");
@@ -122,7 +148,5 @@ export async function checkBrowser(origin, fixture) {
     console.log('Passed reader viewport and byline navigation checks.');
     console.log('Passed approved creator editor recovery, private preview, save-in-editor and publish navigation.');
     console.log('Passed mobile Chrome repeated category changes, load more, Back, clear and single-form assertions.');
-  } finally {
-    clearTimeout(stop); socket?.close(); chrome.kill();
-  }
+  });
 }

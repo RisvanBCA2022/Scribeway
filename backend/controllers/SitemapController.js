@@ -7,14 +7,14 @@ import { publishedArticles, publicationOrigin } from '../utils/publication.js';
 export const generateSitemap = async (req, res) => {
   try {
     const urls = [{ url: "/" }];
-    const posts = await Post.find(publishedArticles, "slug updatedAt").exec();
+    const posts = await Post.find(publishedArticles, "slug publishedAt updatedAt").exec();
 
     posts.forEach((post) => {
       urls.push({
         url: `/posts/${post.slug}`,
         changefreq: "weekly",
         priority: 0.7,
-        lastmodISO: post.updatedAt.toISOString(),
+        lastmodISO: (post.publishedAt > post.updatedAt ? post.publishedAt : post.updatedAt).toISOString(),
       });
     });
 

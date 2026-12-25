@@ -63,10 +63,11 @@ app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nAllow
 app.get('/feed.xml', feed);
 app.get('/', publicPage);
 app.get('/posts/:slug', publicPage);
+app.get('/projects', (req, res) => res.redirect('/'));
 app.use(express.static(path.join(__dirname, '/client/dist')))
 
 app.get('*',(req,res)=>{
-  const routes = /^\/(?:about|projects|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+)\/?$/;
+  const routes = /^\/(?:about|settings|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+)\/?$/;
   res.status(routes.test(req.path) ? 200 : 404).sendFile(path.join(__dirname, 'client','dist', 'index.html'))
 })
 // app.get('/', (req,res)=>{

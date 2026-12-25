@@ -1,8 +1,11 @@
+import { seriesName } from '../utils/series.js';
+import { Types } from 'mongoose';
 import sanitizeHtml from 'sanitize-html';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
 import { publishedArticles, publicationOrigin } from '../utils/publication.js';
 import { sections, editorialSection, sectionCategories } from '../../shared/topics.js';
+import { articleFormat, formats } from '../../shared/formats.js';
 import { errorHandler } from '../utils/errorHandler.js';
 
 const escapeXml = value => String(value).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
@@ -11,9 +14,52 @@ const plain = html => sanitizeHtml(html || '', { allowedTags: [], allowedAttribu
 
 export async function availableSections(req, res, next) {
   try {
-    const topics = await Post.distinct('category', publishedArticles);
-    res.json({ sections: [...new Set([...sections.filter(section => topics.some(topic => editorialSection(topic) === section)), ...topics.filter(Boolean).map(editorialSection).sort()])] });
+    // MongoDB's distinct planner can lose $$NOW when evaluating scheduled posts.
+    const groups = await Post.aggregate([{ $match:publishedArticles },{ $group:{_id:{category:'$category',format:'$format'}} }]);
+    const topics = groups.map(group=>group._id.category).filter(value=>typeof value === 'string');
+    const used = new Set(groups.map(group=>articleFormat(group._id.format)));
+    res.json({ formats:formats.filter(format=>used.has(format)), sections: [...new Set([...sections.filter(section => topics.some(topic => editorialSection(topic) === section)), ...topics.filter(Boolean).map(editorialSection).sort()])] });
   } catch (err) { next(err); }
+}
+
+// Limit each ordered stream before merging. Legacy articles use their creation
+// date, and equal dates must paginate in the same order on both paths.
+export function releasePage(match, direction, offset, limit, after) {
+  const parts = typeof after === 'string' && /^(-?\d{1,15})-([a-f0-9]{24})$/.exec(after);
+  if (after !== undefined && (!parts || offset))
+    throw errorHandler(400,'Invalid story cursor.');
+  const date = parts && new Date(Number(parts[1]));
+  const id = parts && new Types.ObjectId(parts[2]);
+  const comparison = direction === 1 ? '$gt' : '$lt';
+  const stream = (field, publishedAt) => [
+    { $match:{...match, publishedAt} },
+    ...(parts ? [{ $match:{ $or:[
+      { [field]:{[comparison]:date} }, { [field]:date, _id:{[comparison]:id} }
+    ] } }] : []),
+    { $sort:{[field]:direction,_id:direction} },
+    { $limit:offset+limit },
+    { $addFields:{releaseDate:'$'+field} },
+  ];
+  return [
+    ...stream('publishedAt',{$type:'date'}),
+    { $unionWith:{coll:Post.collection.name,pipeline:stream('createdAt',null)} },
+    { $sort:{releaseDate:direction,_id:direction} }, { $skip:offset }, { $limit:limit }
+  ];
+}
+
+// Both the initial HTML and React home page rank explicitly featured stories
+// first. Treat legacy missing flags and explicit false values identically.
+export function featuredPage(match, direction, offset, limit) {
+  const group = featured => [
+    ...releasePage({...match, featured:featured ? true : {$ne:true}},direction,0,offset+limit),
+    { $addFields:{priority:{$literal:featured ? 1 : 0}} }
+  ];
+  return [
+    ...group(true),
+    { $unionWith:{coll:Post.collection.name,pipeline:group(false)} },
+    { $sort:{priority:-1,releaseDate:direction,_id:direction} },
+    { $skip:offset }, { $limit:limit }
+  ];
 }
 
 export async function listCards(req, res, next) {
@@ -26,9 +72,18 @@ export async function listCards(req, res, next) {
       if (typeof req.query.author !== 'string' || !/^[a-f0-9]{24}$/i.test(req.query.author)) throw errorHandler(400,'Invalid author.');
       match.userId = req.query.author;
     }
+    const series = req.query.series !== undefined;
+    if (series) {
+      if (!match.userId) throw errorHandler(400,'Choose a series author.');
+      match['series.key'] = seriesName(req.query.series).toLowerCase();
+    }
     if (req.query.tag !== undefined) {
       if (typeof req.query.tag !== 'string' || req.query.tag.length > 40) throw errorHandler(400,'Invalid tag.');
       match.tags = req.query.tag.toLowerCase();
+    }
+    if (req.query.format !== undefined) {
+      if (!formats.includes(req.query.format)) throw errorHandler(400,'Unknown format.');
+      match.format = req.query.format === 'article' ? {$in:[null,'article']} : req.query.format;
     }
     if (category) match.category = { $in: sectionCategories(category) };
     if (searchTerm.trim()) {
@@ -38,17 +93,31 @@ export async function listCards(req, res, next) {
     const direction = sort === 'asc' ? 1 : -1;
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 9));
     const offset = Math.max(0, parseInt(req.query.startIndex) || 0);
-    const order = featured === 'first' ? { featured: -1, releaseDate: direction, _id: direction } : { releaseDate: direction, _id: direction };
+    if (!Number.isSafeInteger(offset+limit) || (featured === 'first' && req.query.after !== undefined))
+      throw errorHandler(400,'Invalid story pagination.');
+    let page;
+    if (series) {
+      if (req.query.after !== undefined) {
+        if (offset || typeof req.query.after !== 'string' || !/^[1-9][0-9]{0,3}$/.test(req.query.after))
+          throw errorHandler(400,'Invalid series cursor.');
+        match['series.part'] = {$gt:Number(req.query.after)};
+      }
+      page = [{$match:match},{$sort:{'series.part':1}},{$skip:offset},{$limit:limit}];
+    } else {
+      page = featured === 'first' ? featuredPage(match,direction,offset,limit)
+        : releasePage(match,direction,offset,limit,req.query.after);
+    }
     const posts = await Post.aggregate([
-      { $match: match }, { $addFields: { releaseDate: { $ifNull: ['$publishedAt', '$createdAt'] } } },
-      { $sort: order }, { $skip: offset }, { $limit: limit },
-      { $project: { title:1, slug:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
+      ...page,
+      { $project: { title:1, slug:1, format:1, series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
         snippet: { $substrCP: ['$content', 0, 2500] } } }
     ]);
     const ids = posts.map(p => p.userId).filter(id => /^[a-f0-9]{24}$/i.test(id));
-    const authors = await User.find({ _id: { $in: ids } }).select('username').lean();
+    const authors = await User.find({ _id: { $in: ids } }).select(match.userId ? 'username bio profilePicture' : 'username').lean();
     const names = new Map(authors.map(author => [String(author._id), author.username]));
-    res.json({ posts: posts.map(({ userId, snippet, ...card }) => ({
+    // Only return a public profile when this page contains that author's live work.
+    const author = match.userId && authors.find(item => String(item._id) === match.userId);
+    res.json({ ...(author && {author}), posts: posts.map(({ userId, snippet, ...card }) => ({
       ...card, byline: names.get(userId) || 'Scribeway', excerpt: plain(snippet.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || snippet).slice(0, 300)
     })) });
   } catch (err) { next(err); }
@@ -56,8 +125,8 @@ export async function listCards(req, res, next) {
 
 export async function feed(req, res, next) {
   try {
-    const posts = await Post.aggregate([{ $match: publishedArticles }, { $addFields: { date: { $ifNull: ['$publishedAt','$createdAt'] } } },
-      { $sort: { date:-1, _id:-1 } }, { $limit:30 }, { $project:{ title:1,slug:1,date:1,description:1 } }]);
+    const posts = await Post.aggregate([...releasePage(publishedArticles,-1,0,30),
+      { $project:{ title:1,slug:1,date:'$releaseDate',description:1 } }]);
     const origin = publicationOrigin();
     const items = posts.map(post => {
       const url = escapeXml(new URL('/posts/' + encodeURIComponent(post.slug), origin).href);

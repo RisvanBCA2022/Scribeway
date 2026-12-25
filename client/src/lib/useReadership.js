@@ -14,7 +14,7 @@ export function useReadership(post) {
     let visibleMs = 0;
     let started = document.hidden ? null : performance.now();
     let engaged = false;
-    const body = document.querySelector('.reading-column');
+    const body = document.querySelector('.reader-page .post-content');
     function sample() {
       const now = performance.now();
       if (started !== null) visibleMs += now - started;

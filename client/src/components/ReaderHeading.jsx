@@ -1,20 +1,27 @@
 import T from 'prop-types';
 import { articleShape } from '@/lib/articleShape';
 import { Link } from 'react-router-dom';
+import { articleFormat, formatName } from '@/lib/formats';
 import { topicName } from '@/lib/topics';
 import ArticleMeta from './ArticleMeta';
+import FormatArt from './FormatArt';
 
 export default function ReaderHeading({ post, preview = false }) {
   const Heading = preview ? 'h3' : 'h1';
   const category = post.category || 'uncategorized';
   return (
-    <header className="reader-lead">
+    <header className="reader-lead" data-format={articleFormat(post.format)}><div className="reader-lead-copy"><div>
+      <p className="tile-kind"><strong>{preview ? formatName(post.format) : <Link to={'/search?format=' + articleFormat(post.format)}>{formatName(post.format)}</Link>}</strong>{' '}
       {preview ? <span className="reader-section">{topicName(category)}</span> :
-        <Link className="reader-section" to={'/search?category=' + encodeURIComponent(category)}>{topicName(category)}</Link>}
+        <Link className="reader-section" to={'/search?category=' + encodeURIComponent(category)}>{topicName(category)}</Link>}</p>
+      {post.series?.name && <div className="series-byline">
+        {preview ? post.series.name : <Link to={'/search?'+new URLSearchParams({author:post.userId,series:post.series.name})}>{post.series.name}</Link>}
+        {post.series.part && <span> / Part {post.series.part}</span>}
+      </div>}
       <Heading>{post.title || 'Untitled draft'}</Heading>
       {(post.description || post.excerpt) && <p className="reader-intro">{post.description || post.excerpt}</p>}
       <ArticleMeta post={post} readingTime showUpdated={!preview} />
-    </header>
+    </div>{!preview && <FormatArt format={post.format} />}</div></header>
   );
 }
 

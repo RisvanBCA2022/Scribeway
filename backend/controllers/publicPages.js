@@ -1,3 +1,6 @@
+import { seriesLinks } from '../utils/series.js';
+import { featuredPage } from './discovery.js';
+import { articleMetadata } from '../../shared/articleMetadata.js';
 import { readFile } from 'node:fs/promises';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
@@ -25,7 +28,7 @@ export async function publicPage(req, res, next) {
     res.set('Cache-Control', 'no-cache');
     const origin = publicationOrigin();
     if (!slug) {
-      const posts = await Post.find(publishedArticles).sort({ updatedAt: -1 }).limit(9).select('title slug').lean();
+      const posts = await Post.aggregate([...featuredPage(publishedArticles,-1,0,9),{$project:{title:1,slug:1}}]);
       const links = posts.map(post => '<li><a href="' + articlePath(post.slug) + '">' + escape(post.title) + '</a></li>').join('');
       return res.send(renderShell(template, 'Scribeway', '<meta name="description" content="Independent reviews, tutorials, essays and practical guides from Scribeway creators."><link rel="canonical" href="' + escape(origin) + '/">',
         '<main><h1>Scribeway</h1><ul>' + links + '</ul></main>'));
@@ -36,22 +39,24 @@ export async function publicPage(req, res, next) {
     const author = /^[a-f0-9]{24}$/i.test(post.userId) ? await User.findById(post.userId).select('username').lean() : null;
     const byline = author?.username || 'Scribeway';
     const body = cleanArticle(post.content);
-    const description = post.description || plainText(body).slice(0, 180);
+    const {title,description,published,modified} = articleMetadata(post, plainText(body).slice(0, 180));
     const url = new URL(articlePath(slug), origin).href;
-    const published = post.publishedAt || post.createdAt;
     const schema = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title,
       author: { '@type': author ? 'Person' : 'Organization', name: byline }, datePublished: published,
-      dateModified: post.updatedAt, image: post.image, mainEntityOfPage: url };
+      dateModified: modified, image: post.image, mainEntityOfPage: url };
     const meta = '<meta name="description" content="' + escape(description) + '"><link rel="canonical" href="' + escape(url) + '">' +
-      Object.entries({ 'og:type': 'article', 'og:title': post.title, 'og:description': description, 'og:url': url, 'og:image': post.image })
+      Object.entries({ 'og:type': 'article', 'og:title': title, 'og:description': description, 'og:url': url, 'og:image': post.image })
         .map(([key, value]) => '<meta property="' + key + '" content="' + escape(value) + '">').join('') +
       '<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">' +
       JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>';
-    const seed = { userId:post.userId, _id:post._id, title:post.title, slug, tags:post.tags, category:post.category, image:post.image, imageAlt:post.imageAlt,
+    const links = await seriesLinks(post);
+    const seriesNav = post.series ? '<nav aria-label="Series">'+escape(post.series.name)+' - Part '+post.series.part+
+      [links.previous,links.next].filter(Boolean).map(item=>' <a href="'+articlePath(item.slug)+'">'+escape(item.title)+'</a>').join('')+'</nav>' : '';
+    const seed = { format:post.format, series:post.series, seriesLinks:links, seoTitle:post.seoTitle, seoDescription:post.seoDescription, userId:post.userId, _id:post._id, title:post.title, slug, tags:post.tags, category:post.category, image:post.image, imageAlt:post.imageAlt,
       imageCredit:post.imageCredit, byline, description:post.description, createdAt:post.createdAt, updatedAt:post.updatedAt, publishedAt:published, measureReads:readershipEnabled() };
     const initial = '<script type="application/json" id="initial-article">' + JSON.stringify(seed).replaceAll('<', '\\u003c') + '</script>';
-    res.send(renderShell(template, post.title + ' | Scribeway', meta,
+    res.send(renderShell(template, title + ' | Scribeway', meta,
       '<main class="mx-auto max-w-2xl p-3"><a href="/">Scribeway</a><article><h1>' + escape(post.title) +
-      '</h1><p>' + escape(byline) + '</p><div class="post-content">' + body + '</div></article></main>' + initial));
+      '</h1><p>' + escape(byline) + '</p><div class="post-content">' + body + '</div>' + seriesNav + '</article></main>' + initial));
   } catch (err) { next(err); }
 }

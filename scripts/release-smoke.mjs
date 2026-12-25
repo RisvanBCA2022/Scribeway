@@ -7,7 +7,7 @@ import Post from '../backend/models/postModel.js';
 import User from '../backend/models/userModel.js';
 import { issueSession, ownerEmail } from '../backend/utils/session.js';
 import { verifyRestore } from './restore-drill.mjs';
-import { checkBrowser } from './search-browser.mjs';
+import { checkBrowser, withChrome } from './search-browser.mjs';
 
 const port = Number(process.env.SMOKE_MONGO_PORT || 27017);
 assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
@@ -103,6 +103,36 @@ try {
   assert.equal(comment.status,200);
   const commentId = (await comment.json())._id;
   assert.equal((await request('/api/comment/deletecomment/'+commentId,'DELETE',undefined,true)).status,200);
+
+  assert.equal((await request('/api/user/activity')).status,401);
+  assert.equal((await creatorRequest('/api/user/activity')).status,403);
+  const activity = kind => json('/api/user/activity?kind='+kind,'GET',undefined,true);
+  const access = await activity('creator');
+  assert.deepEqual(access.events.map(event=>event.action),['revoked','granted']);
+  assert.ok(access.events.every(event=>event.targetName===creator.username && event.actorName===owner.username));
+  const moderation = await activity('comment');
+  assert.equal(moderation.events[0].target,commentId);
+  assert.equal(moderation.events[0].action,'deleted');
+  assert.ok(!JSON.stringify(moderation).includes('Fixture correction'));
+  const publishing = await activity('article');
+  assert.ok(publishing.events.some(event=>event.target===draft._id && event.action==='published'));
+  assert.ok(!JSON.stringify(publishing).includes('Work in progress'));
+  assert.equal((await request('/api/user/activity?kind=unknown','GET',undefined,true)).status,400);
+  await withChrome(async ({call,evaluate,waitFor})=>{
+    await call('Network.setCookie',{name:'access_token',value:cookie.split('=')[1],url:origin,httpOnly:true});
+    await call('Page.navigate',{url:origin+'/about'});
+    await waitFor("!!document.querySelector('.publication-mast')");
+    const currentUser = {_id:owner.id,isAdmin:true,username:owner.username};
+    const persisted = JSON.stringify({user:JSON.stringify({currentUser}),_persist:JSON.stringify({version:2,rehydrated:true})});
+    await evaluate('localStorage.setItem("persist:root",'+JSON.stringify(persisted)+')');
+    await call('Page.navigate',{url:origin+'/dashboard?tab=activity'});
+    await waitFor("!!document.querySelector('.workspace tbody a')");
+    await evaluate("document.querySelectorAll('.workspace .filter-chip')[2].click()");
+    await waitFor("document.querySelectorAll('.workspace tbody tr').length===2 && document.querySelector('tbody').textContent.includes('Granted access')");
+    await evaluate("document.querySelectorAll('.workspace .filter-chip')[3].click()");
+    await waitFor("document.querySelector('tbody')?.textContent.includes('Deleted comment')");
+  });
+  console.log('Passed owner-only activity history, current record lookup and browser filters.');
 
   const token = randomUUID().replaceAll('-','').repeat(2);
   await User.create({ username:'fixture-reader',email:'reader@example.test',password:'unused',resetDigest:createHash('sha256').update(token).digest('hex'),resetExpires:new Date(Date.now()+60000) });

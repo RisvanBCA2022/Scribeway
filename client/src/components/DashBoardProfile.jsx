@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Textarea } from './ui/textarea';
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { getDownloadURL } from 'firebase/storage';
@@ -67,7 +68,12 @@ const DashBoardProfile = () => {
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.id]: e.target.value });
+    const {id,value} = e.target;
+    setFormData(previous=>{
+      const next = {...previous,[id]:value};
+      if (id === 'password' && !value) delete next.password;
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -97,6 +103,7 @@ const DashBoardProfile = () => {
         setUpdateUserError(data.message);
       } else {
         dispatch(updateSuccess(data));
+        setFormData({});
         setUpdateUserSuccess("User's profile updated successfully");
       }
     } catch (error) {
@@ -119,7 +126,8 @@ const DashBoardProfile = () => {
   return (
     <div className="profile-panel max-w-lg w-full">
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={loading} className="flex min-w-0 flex-col gap-4">
         <input
           type="file" disabled={imageFileUploading}
           accept="image/*"
@@ -128,7 +136,7 @@ const DashBoardProfile = () => {
           hidden
         />
         <button type="button" aria-label="Change profile picture"
-          className="relative w-20 h-20 self-start cursor-pointer overflow-hidden rounded-full bg-muted"
+          className="relative w-20 h-20 self-start cursor-pointer overflow-hidden bg-muted"
           onClick={() => filePickerRef.current.click()}
         >
           {imageFileUploadProgress && (
@@ -145,7 +153,7 @@ const DashBoardProfile = () => {
                   left: 0,
                 },
                 path: {
-                  stroke: "var(--editorial-accent)",
+                  stroke: "var(--accent-ink)",
                 },
               }}
             />
@@ -153,7 +161,7 @@ const DashBoardProfile = () => {
           <img
             src={imageFileUrl || currentUser.profilePicture}
             alt="user"
-            className={`rounded-full w-full h-full border-2 border-border object-cover ${
+            className={` w-full h-full border-2 border-border object-cover ${
               imageFileUploadProgress &&
               imageFileUploadProgress < 100 &&
               "opacity-60"
@@ -165,9 +173,13 @@ const DashBoardProfile = () => {
           type="text"
           id="username"
           placeholder="username"
-          defaultValue={currentUser.username}
+          value={formData.username ?? currentUser.username}
           onChange={handleChange}
         />
+        <label htmlFor="bio">Author bio</label>
+        <Textarea id="bio" rows={4} maxLength={300} aria-describedby="bio-note"
+          value={formData.bio ?? currentUser.bio ?? ''} onChange={handleChange}/>
+        <small id="bio-note">Optional. Shown publicly alongside your published articles.</small>
         <label htmlFor="email">Email address</label><Input
           type="email"
           id="email" readOnly
@@ -178,7 +190,7 @@ const DashBoardProfile = () => {
         <label htmlFor="password">New password</label><Input
           type="password"
           onChange={handleChange}
-          id="password"
+          id="password" autoComplete="new-password" value={formData.password || ''}
           placeholder="password"
         />
         <Button
@@ -188,6 +200,7 @@ const DashBoardProfile = () => {
         >
           {loading ? "Loading..." : "Update"}
         </Button>
+        </fieldset>
       </form>
       <div className="text-muted-foreground flex flex-wrap justify-between gap-3 mt-5">
         {/* <span className="cursor-pointer">Delete Account</span> */}

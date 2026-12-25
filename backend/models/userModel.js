@@ -1,6 +1,11 @@
 import mongoose from "mongoose";
 
+const preferencesSchema = new mongoose.Schema({ theme:String, font:String, size:Number, width:String }, { _id:false });
+
 const userSchema = new mongoose.Schema({
+    bio: { type:String, trim:true, maxlength:300 },
+    bookmarks: { type:[mongoose.Schema.Types.ObjectId], select:false, default:undefined },
+    preferences: { type:preferencesSchema, select:false },
     username:{
         type:String,
         required:true,

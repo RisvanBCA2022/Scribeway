@@ -19,7 +19,8 @@ const persistConfig = {
     key: 'root',
     storage,
     whitelist: ['user'],
-    migrate: async state => state ? { user: state._persist?.version === 2 ? state.user : undefined } : undefined,
+    // Leave the key out entirely. An undefined user would replace the default state.
+    migrate: async state => state?._persist?.version === 2 && state.user ? { user: state.user } : undefined,
     version:2
 }
 

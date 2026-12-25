@@ -3,15 +3,17 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import ConfirmRemoval from './ConfirmRemoval';
+import { formatName } from '@/lib/formats';
 import { topicName } from '@/lib/topics';
 const lists = {
-  posts:{endpoint:'/api/post/workspace',headers:['Article','Section','Visibility','Updated','Actions']},
+  posts:{endpoint:'/api/post/workspace',headers:['Article','Format','Section','Visibility','Updated','Actions']},
   comments:{endpoint:'/api/comment/getcomments',headers:['Comment','Likes','Article ID','User ID','Created','Actions']},
   users:{endpoint:'/api/user/getusers',headers:['Username','Email','Role','Joined','Actions']}
 };
 const date=value=>new Date(value).toLocaleDateString();
 export default function WorkspaceTable({ type }) {
   const owner=useSelector(state=>state.user.currentUser);
+  const [visibility,setVisibility]=useState('');
   const [rows,setRows]=useState([]);
   const [offset,setOffset]=useState(0);
   const [retry,setRetry]=useState(0);
@@ -24,7 +26,10 @@ export default function WorkspaceTable({ type }) {
     async function load(){
       setBusy(true);setError('');
       try {
-        const response=await fetch(endpoint+'?sort=desc&startIndex='+offset,{signal:controller.signal});
+        const query = new URLSearchParams({sort:'desc',startIndex:offset});
+        if (type === 'posts') query.set('view','table');
+        if (visibility) query.set('visibility',visibility);
+        const response=await fetch(endpoint+'?'+query,{signal:controller.signal});
         if(!response.ok) throw new Error();
         const batch=(await response.json())[type];
         if(controller.signal.aborted)return;
@@ -33,7 +38,7 @@ export default function WorkspaceTable({ type }) {
       finally {if(!controller.signal.aborted)setBusy(false);}
     }
     load();return ()=>controller.abort();
-  },[endpoint,type,offset,retry]);
+  },[endpoint,type,offset,retry,visibility]);
   async function toggleCreator(row) {
     const approved = row.role !== 'creator';
     if (!window.confirm((approved ? 'Grant' : 'Revoke')+' publishing access for '+row.username+'?')) return;
@@ -46,12 +51,21 @@ export default function WorkspaceTable({ type }) {
   function cells(row){
     const edit='/update-post/'+row._id;
     const remove=(entity,name,url)=><ConfirmRemoval entity={entity} name={name} endpoint={url} onRemoved={()=>{setOffset(0);setRetry(n=>n+1);}}/>;
-    if(type==='posts') return [<Link key="article" to={row.status==='draft'?edit:'/posts/'+row.slug}>{row.title}</Link>,topicName(row.category),<span key="status" className="status-chip" data-state={row.status}>{row.status==="draft"?"Private draft":"Published"}</span>,date(row.updatedAt),<div key="actions" className="row-actions"><Link to={edit}>Edit</Link>{remove('article',row.title,'/api/post/deletepost/'+row._id+'/'+owner._id)}</div>];
+    if(type==='posts') return [<Link key="article" to={row.status && row.status!=='published'?edit:'/posts/'+row.slug}>{row.title}</Link>,formatName(row.format),topicName(row.category),<span key="status" className="status-chip" data-state={row.status}>{row.status === 'scheduled' ? 'Scheduled for ' + new Date(row.publishedAt).toLocaleString() : ({draft:'Private draft',archived:'Archived'})[row.status] || 'Published'}{row.workingCopy?.savedAt && ' + private edits'}</span>,date(row.updatedAt),<div key="actions" className="row-actions"><Link to={edit}>Edit</Link><Link to={'/create-post?copy='+row._id}>Duplicate</Link>{remove('article',row.title,'/api/post/deletepost/'+row._id+'/'+owner._id)}</div>];
     if(type==='users') return [row.username,row.email,row.isAdmin?'Owner':<button key="role" className="text-action" onClick={()=>toggleCreator(row)}>{row.role==='creator'?'Creator · revoke':'Reader · grant creator access'}</button>,date(row.createdAt),row.isAdmin?'Protected':remove('account',row.username,'/api/user/delete/'+row._id)];
     return [row.content,row.numberOfLikes,row.postId,row.userId,date(row.createdAt),remove('comment',row.content,'/api/comment/deletecomment/'+row._id)];
   }
-  return <section>{rows.length>0 && <div className="table-scroll" tabIndex={0} aria-label={type+' table'}><table><thead><tr>{headers.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row._id}>{cells(row).map((cell,i)=><td key={headers[i]}>{cell}</td>)}</tr>)}</tbody></table></div>}
-    {busy ? <p role="status">Loading {type}…</p> : error ? <p role="alert">{error} <button className="story-link" onClick={()=>setRetry(n=>n+1)}>Try again</button></p> : !rows.length ? <p>No {type==='posts'?'articles':type} yet.</p> : more && <button className="story-link" onClick={()=>setOffset(rows.length)}>Load more</button>}</section>;
+  return <section>
+    {type === 'posts' && <div className="filter-list" role="group" aria-label="Filter articles by visibility">
+      {Object.entries({'':'All articles',draft:'Drafts',scheduled:'Scheduled',published:'Published',archived:'Archived'})
+        .map(([value,label])=><button key={value} className="filter-chip" aria-pressed={visibility===value}
+          onClick={()=>{
+            if (visibility===value) return;
+            setRows([]); setOffset(0); setVisibility(value);
+          }}>{label}</button>)}
+    </div>}
+    {rows.length>0 && <div className="table-scroll" tabIndex={0} aria-label={type+' table'}><table><thead><tr>{headers.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row._id}>{cells(row).map((cell,i)=><td key={headers[i]}>{cell}</td>)}</tr>)}</tbody></table></div>}
+    {busy ? <p role="status">Loading {type}…</p> : error ? <p role="alert">{error} <button className="story-link" onClick={()=>setRetry(n=>n+1)}>Try again</button></p> : !rows.length ? <p role="status">{visibility ? 'No articles with this visibility.' : 'No '+(type==='posts'?'articles':type)+' yet.'}</p> : more && <button className="story-link" onClick={()=>setOffset(rows.length)}>Load more</button>}</section>;
 }
 
 WorkspaceTable.propTypes = { type:T.oneOf(['posts','users','comments']).isRequired };

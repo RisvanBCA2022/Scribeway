@@ -1,41 +1,69 @@
 :root {
   color-scheme: light;
-  --paper: #FAF9F6;
+  --paper: #F1F3F6;
   --surface: #FFFFFF;
-  --ink: #202420;
-  --muted-ink: #68716B;
-  --rule: #E6E7E1;
-  --editorial-accent: #E76F51;
-  --accent-hover: #CF593D;
-  --accent-surface: #FFF0EA;
-  --accent-ink: #A53E29;
-  --control-border: #858C83;
-  --soft-surface: #F2F2ED;
-  --danger: #A83330;
-  --danger-button: 2 56% 42%;
-  --success: #386347;
-  --radius: 8px;
-  --sans: "DM Sans", system-ui, sans-serif;
-  --serif: "Newsreader", Georgia, serif;
+  --ink: #15171C;
+  --muted-ink: #555B66;
+  --rule: #D5DAE1;
+  --accent-ink: #2349B8;
+  --accent-surface: #E3E9FA;
+  --control-border: #7B828E;
+  --soft-surface: #E8ECF1;
+  --danger: #A8261D;
+  --danger-button: 4 71% 38%;
+  --success: #1B6242;
+  --focus: var(--accent-ink);
+  --radius: 0px;
+  --head: "Bricolage Grotesque", system-ui, sans-serif;
+  --sans: "Hanken Grotesk", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
   --page-width: 1200px;
-  --reading-width: 720px;
-  --gutter: clamp(16px, 4vw, 48px);
+  --gutter: clamp(16px, 3vw, 40px);
+  --read-size: 19px;
+  --reading-width: calc(var(--read-size) * 36);
 }
 .dark {
   color-scheme: dark;
-  --paper: #151916;
-  --surface: #202621;
-  --ink: #F3F2ED;
-  --muted-ink: #A5ADA5;
-  --rule: #353D36;
-  --editorial-accent: #F18A70;
-  --accent-hover: #FFA088;
-  --accent-surface: #33241F;
-  --accent-ink: #FFA088;
-  --control-border: #717D72;
-  --soft-surface: #282E29;
-  --danger: #FFB0A4;
-  --danger-button: 2 53% 40%;
-  --success: #ACD5B9;
+  --paper: #14161B;
+  --surface: #20232B;
+  --ink: #EEF0F4;
+  --muted-ink: #B2B9C5;
+  --rule: #3A3F4B;
+  --accent-ink: #A9BCFF;
+  --accent-surface: #2C3453;
+  --control-border: #8A92A0;
+  --soft-surface: #2A2E38;
+  --danger: #FFB0A6;
+  --danger-button: 4 60% 40%;
+  --success: #9FD9BB;
 }
+/* Dim is a dark theme with less contrast, so <html> carries both classes. */
+.dim {
+  --paper: #26303A;
+  --surface: #313D49;
+  --ink: #F0F3F5;
+  --muted-ink: #C0CAD3;
+  --rule: #4A5866;
+  --accent-ink: #B9C9FF;
+  --accent-surface: #3F4D69;
+  --control-border: #94A1AD;
+  --soft-surface: #3A4754;
+  --danger: #FFC0B8;
+  --success: #B2E3C9;
+}
+
+[data-font="literata"] { --sans: "Literata", Georgia, serif; }
+[data-font="atkinson"] { --sans: "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+[data-font="system"] { --sans: system-ui, sans-serif; }
+[data-size="17"] { --read-size: 17px; }
+[data-size="22"] { --read-size: 22px; }
+[data-size="26"] { --read-size: 26px; }
+[data-width="narrow"] { --reading-width: calc(var(--read-size) * 30); }
+[data-width="wide"] { --reading-width: calc(var(--read-size) * 46); }
+
+/* Format colours stay the same in every theme. */
+[data-format] { --tile: #A7C4D9; --tile-ink: #15171C; }
+[data-format="review"] { --tile: #FFC53D; }
+[data-format="guide"] { --tile: #1B7048; --tile-ink: #FFFFFF; }
+[data-format="tutorial"] { --tile: #2349B8; --tile-ink: #FFFFFF; }
+[data-format="essay"] { --tile: #F5BCD3; }
