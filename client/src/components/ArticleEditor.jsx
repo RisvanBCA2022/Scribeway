@@ -18,6 +18,7 @@ import ReviewDecision from './ReviewDecision';
 import ArticleCover from './ArticleCover';
 import DraftPreview from './DraftPreview';
 import { Button } from './ui/button';
+import Loading from '@/components/Loading';
 
 const maxImages = 12;
 const toolbarRows = [
@@ -288,7 +289,7 @@ export default function ArticleEditor({ id, source }) {
           status:!previous.live && ['working','submitted'].includes(recovery.status) ? previous.status : recovery.status })); setDirty(true); setRecovery(null);
       }}>Recover work</button> <button type="button" onClick={discardRecovery}>Discard copy</button></aside>}
     {draft?.reviewNote && <aside className="notice review-note"><strong>{user.isAdmin ? 'Your note to the writer' : 'Sent back with a note'}</strong><p>{draft.reviewNote}</p></aside>}
-    {!draft ? <p role="status">{error || 'Loading article…'}</p> :
+    {!draft ? (error ? <p role="alert">{error}</p> : <Loading label="Loading article" shape="rows" count={6} />) :
     <form onSubmit={save} className="editor-grid"><fieldset className="editor-writing" disabled={saving || Boolean(recovery)}>
       <fieldset className="choice-group format-picker">
         <legend>Format</legend>

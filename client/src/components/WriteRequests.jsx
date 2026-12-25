@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from './ui/button';
+import Loading from '@/components/Loading';
 
 export default function WriteRequests() {
   const [data, setData] = useState(null);
@@ -35,7 +36,7 @@ export default function WriteRequests() {
     <p role="status" className={notice ? 'field-success' : undefined}>{notice}</p>
     {error && <p role="alert" className="field-error">{error}</p>}
     {failed ? <p role="alert">Could not load requests. <button className="text-action" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>Try again</button></p>
-      : !data ? <p role="status">Loading requests…</p>
+      : !data ? <Loading label="Loading requests" shape="rows" />
       : !data.requests.length ? <p>No one is waiting to write.</p>
       : <><ul className="request-list">{data.requests.map(person => <li key={person._id}>
         <h2>{person.username}</h2>

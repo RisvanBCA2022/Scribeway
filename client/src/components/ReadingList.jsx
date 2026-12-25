@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { readingRequest } from '@/lib/readingList';
 import { articlePath } from '@/lib/article';
 import { topicName } from '@/lib/topics';
+import Loading from '@/components/Loading';
 
 export default function ReadingList() {
   const [posts,setPosts] = useState(null);
@@ -28,7 +29,7 @@ export default function ReadingList() {
   return <section aria-label="Saved stories">
     {error && <p role="alert">{error} {!posts && <button className="text-action"
       onClick={()=>{ setError(''); setRetry(n=>n+1); }}>Retry</button>}</p>}
-    {!posts && !error && <p role="status">Loading saved stories...</p>}
+    {!posts && !error && <Loading label="Loading saved stories" shape="rows" />}
     {posts?.length === 0 && <p>Save an article to read it later. <Link className="story-link" to="/search">Browse stories</Link></p>}
     {Boolean(posts?.length) && <>
       <p role="status">{posts.length} of 100 saved</p>

@@ -837,6 +837,9 @@ try {
   }));
   await Post.collection.insertMany(items);
   const home = await request('/');
+  const seeded = JSON.parse(home.match(/id="initial-home">(.*?)<\/script>/s)[1]);
+  assert.deepEqual(seeded.map(post=>post._id),(await request('/api/post/cards?limit=30&featured=first')).posts.map(post=>post._id));
+  assert.ok(seeded[0].excerpt!==undefined && seeded[1].excerpt===undefined && !seeded.some(post=>post.title==='Journal 1' || post.userId || post.content));
   assert.ok(home.indexOf('/posts/journal-0')>=0 && home.indexOf('/posts/journal-0')<home.indexOf('/posts/road'));
   assert.equal((await request('/api/post/cards?featured=first')).posts[0].slug,'journal-0');
   for (const sort of ['asc','desc']) {

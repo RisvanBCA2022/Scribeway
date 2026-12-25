@@ -2,6 +2,7 @@ import T from 'prop-types';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ReadershipReport from './ReadershipReport';
+import Loading from '@/components/Loading';
 const reports = [
   { label:'Articles', tab:'posts', path:'post/workspace', field:'Posts', row:'title' },
   { label:'Registered accounts', tab:'users', path:'user/getusers', field:'Users', row:'username' },
@@ -24,7 +25,7 @@ function Report({ report }) {
     load();return ()=>controller.abort();
   },[report,retry]);
   return <section className="report"><h2>{report.label}</h2>
-    {error ? <p role="alert">Unable to load. <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p> : !data ? <p role="status">Loading…</p> : <>
+    {error ? <p role="alert">Unable to load. <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p> : !data ? <Loading label="Loading overview" shape="rows" /> : <>
     <strong className="report-count">{data['total'+report.field]}</strong><p>{data['lastMonth'+report.field]} added in the past month</p>
     <ul>{data[report.tab].map(item=><li key={item._id}>{item[report.row]}</li>)}</ul></>}
     <Link className="story-link" to={'/dashboard?tab='+report.tab}>View {report.label.toLowerCase()}</Link></section>;

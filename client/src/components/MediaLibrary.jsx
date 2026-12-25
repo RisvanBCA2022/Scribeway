@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import T from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from './ui/button';
+import Loading from '@/components/Loading';
 
 export default function MediaLibrary({ onChoose, disabled }) {
   const dialog = useRef(null);
@@ -69,7 +70,7 @@ export default function MediaLibrary({ onChoose, disabled }) {
           <span>{item.title}</span>
         </button>)}
       </div>
-      {loading && <p role="status">Loading images...</p>}
+      {loading && <Loading label="Loading images" />}
       {error && <p role="alert">Could not load images. <button className="text-action" type="button" onClick={()=>{
         setLoading(true); setError(false); setRetry(value=>value+1);
       }}>Retry</button></p>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Loading from '@/components/Loading';
 
 const quoted = item => item.title ? '“' + item.title + '”' : '';
 const who = item => item.actorName || 'Someone';
@@ -55,7 +56,7 @@ export default function Notifications() {
       </li>;
     })}</ul>}
     {failed ? <p role="alert">Could not load notifications. <button className="text-action" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>Try again</button></p>
-      : !items ? <p role="status">Loading notifications…</p>
+      : !items ? <Loading label="Loading notifications" shape="rows" />
       : !items.length ? <p>Nothing yet. Replies to your comments and news about your posts appear here.</p>
       : next && next !== before && <button className="text-action" onClick={() => setBefore(next)}>Load older notifications</button>}
   </section>;

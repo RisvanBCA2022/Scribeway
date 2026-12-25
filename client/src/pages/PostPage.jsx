@@ -14,6 +14,7 @@ import { useReadership } from '@/lib/useReadership';
 import ReaderTools from '@/components/ReaderTools';
 import ReaderHeading from '@/components/ReaderHeading';
 import { articlePath, articleText, openText } from '@/lib/article';
+import Loading from '@/components/Loading';
 
 const seed = document.getElementById('initial-article');
 let bootArticle = seed && { ...JSON.parse(seed.textContent), content: document.querySelector('#root .post-content')?.innerHTML || '' };
@@ -85,7 +86,7 @@ function ArticleReader({ slug }) {
     return () => controller.abort();
   }, [post, slug]);
 
-  if (state === 'loading') return <main id="main-content" tabIndex={-1} className="utility-page"><p className="notice" role="status">Loading article…</p></main>;
+  if (state === 'loading') return <main id="main-content" tabIndex={-1} className="reader-page"><Loading label="Loading article" shape="article" /></main>;
   if (!post) return <main id="main-content" tabIndex={-1} className="utility-page">
     <h1>{state === 'error' ? 'Could not load this article' : 'Article unavailable'}</h1>
     {state === 'error' && <button className="solid-action" onClick={() => { setState('loading'); setAttempt(n => n + 1); }}>Try again</button>}

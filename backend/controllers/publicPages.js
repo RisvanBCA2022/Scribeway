@@ -1,5 +1,5 @@
 import { seriesLinks } from '../utils/series.js';
-import { featuredPage, findCards } from './discovery.js';
+import { findCards } from './discovery.js';
 import { authorPath, formatFromPath, formatPath, listingDetails, listingSchema, topicPath } from '../../shared/listings.js';
 import { formatPlural } from '../../shared/formats.js';
 import { topicName } from '../../shared/topics.js';
@@ -102,10 +102,12 @@ export async function publicPage(req, res, next) {
     res.set('Cache-Control', 'no-cache');
     const origin = publicationOrigin();
     if (!slug) {
-      const posts = await Post.aggregate([...featuredPage(publishedArticles,-1,0,9),{$project:{title:1,slug:1}}]);
-      const links = posts.map(post => '<li><a href="' + articlePath(post.slug) + '">' + escape(post.title) + '</a></li>').join('');
+      const { posts } = await findCards({ limit:'30', featured:'first' });
+      // Only the first story shows its summary on the home page.
+      const seed = posts.map(({ excerpt, description, ...post }, index) => index ? post : { ...post, excerpt, description });
+      const links = posts.slice(0, pageSize).map(post => '<li><a href="' + articlePath(post.slug) + '">' + escape(post.title) + '</a></li>').join('');
       return res.send(renderShell(template, publicSite().name, '<meta name="description" content="' + escape(publicSite().description) + '"><link rel="canonical" href="' + escape(origin) + '/">',
-        '<main><h1>' + escape(publicSite().name) + '</h1><ul>' + links + '</ul></main>'));
+        '<main><h1>' + escape(publicSite().name) + '</h1><ul>' + links + '</ul></main><script type="application/json" id="initial-home">' + safeJson(seed) + '</script>'));
     }
     const post = await Post.findOne({ slug, ...publishedArticles }).lean();
     if (!post) return res.status(404).send(renderShell(template, pageTitle('Article unavailable'),

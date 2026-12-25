@@ -4,6 +4,7 @@ import PostCard from '@/components/PostCard';
 import { Button } from '@/components/ui/button';
 import { articleShape } from '@/lib/articleShape';
 import { formats } from '@/lib/formats';
+import Loading from '@/components/Loading';
 
 const pageSize = 9;
 
@@ -54,7 +55,7 @@ export default function StoryList({ query, start = null, initial, onAuthor, empt
   return <>
     {stories.length > 0 && <p className="discovery-status" aria-live="polite">{stories.length} {stories.length === 1 ? 'story' : 'stories'} shown</p>}
     {stories.length > 0 && <div className="results-grid">{stories.map(post => <PostCard heading="h2" key={post._id} post={post} />)}</div>}
-    {busy && <p className="notice" role="status">Loading stories…</p>}
+    {busy && (stories.length ? <Loading label="Loading more stories" /> : <Loading label="Loading stories" shape="cards" count={6} />)}
     {error && <div className="notice" role="alert">Stories could not be loaded. <button className="text-action" onClick={() => {
       setError(false); setBusy(true); setAttempt(value => value + 1);
     }}>Try again</button></div>}

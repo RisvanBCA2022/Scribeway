@@ -7,22 +7,30 @@ import { articlePath, displayDate } from '@/lib/article';
 import { articleFormat, formatName } from '@/lib/formats';
 import { topicPath } from '@/lib/listings';
 import { editorialSection, topicName } from '@/lib/topics';
+import Loading from '@/components/Loading';
+
+// The server sends the first stories with the page. Later visits show the last ones while checking for new ones.
+const seed = document.getElementById('initial-home');
+let known = seed && JSON.parse(seed.textContent);
+let fresh = Boolean(known);
 
 export default function Home() {
-  const [stories, setStories] = useState(null);
+  const [stories, setStories] = useState(known);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (fresh) { fresh = false; return; }
     const controller = new AbortController();
     async function load() {
       try {
         const response = await fetch('/api/post/cards?limit=30&featured=first', { signal: controller.signal });
         if (!response.ok) throw new Error();
         const { posts } = await response.json();
-        if (!controller.signal.aborted) setStories(posts);
+        if (!controller.signal.aborted) { known = posts; setStories(posts); }
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        // Stories already on screen are better than an error.
+        if (!controller.signal.aborted && !known) setFailed(true);
       }
     }
     load();
@@ -43,7 +51,7 @@ export default function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="publication-home">
       {failed ? <div className="notice" role="alert">Stories could not be loaded. <button className="text-action" onClick={retry}>Try again</button></div>
-        : !stories ? <p className="notice" role="status">Loading stories…</p>
+        : !stories ? <Loading label="Loading stories" shape="home" />
         : !lead ? <div className="notice"><h1>Our first stories are on their way.</h1></div>
         : <>
           <div className="tile-grid" data-side={side.length}>

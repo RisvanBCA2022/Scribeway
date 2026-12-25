@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Loading from '@/components/Loading';
 
 const filters = { all:'All activity', article:'Articles', creator:'Creator access', comment:'Moderation', site:'Site settings' };
 const actions = {
@@ -60,7 +61,7 @@ export default function ActivityLog() {
         </tr>)}</tbody>
       </table>
     </div>}
-    {busy ? <p role="status">Loading activity...</p> : error ? <p role="alert">Could not load activity. <button className="text-action"
+    {busy ? <Loading label="Loading activity" shape="rows" count={6} /> : error ? <p role="alert">Could not load activity. <button className="text-action"
       onClick={()=>{setBusy(true); setError(false); setRetry(value=>value+1);}}>Try again</button></p>
       : !events.length ? <p role="status">No matching activity in the last 90 days.</p>
       : next && <button className="text-action" onClick={()=>{setBusy(true); setBefore(next);}}>Load older activity</button>}

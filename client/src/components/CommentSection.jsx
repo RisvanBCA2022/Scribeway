@@ -4,6 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import CommentForm from './CommentForm';
 import Comment from './Comment';
+import Loading from '@/components/Loading';
 
 export default function CommentSection({ postId }) {
   const currentUser = useSelector(state => state.user.currentUser);
@@ -131,7 +132,7 @@ export default function CommentSection({ postId }) {
             {opening === item._id ? 'Loading replies…' : 'Show ' + (item.replyCount - item.replies.length) + ' more ' + (item.replyCount - item.replies.length === 1 ? 'reply' : 'replies')}</button>}
         </div>}
       </div>)}</div>
-      {loading && <p role="status">Loading comments...</p>}
+      {loading && <Loading label="Loading comments" shape={comments?.length ? 'blocks' : 'rows'} count={3} />}
       {pageError && <p role="alert">Comments could not be loaded. <button className="text-action" onClick={()=>{
         setPageError(false); setLoading(true); setAttempt(value=>value+1);
       }}>Try again</button></p>}

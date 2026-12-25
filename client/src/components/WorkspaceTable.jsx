@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import ConfirmRemoval from './ConfirmRemoval';
 import { formatName } from '@/lib/formats';
 import { topicName } from '@/lib/topics';
+import Loading from '@/components/Loading';
 const lists = {
   posts:{endpoint:'/api/post/workspace',headers:['Article','Format','Section','Visibility','Updated','Actions']},
   comments:{endpoint:'/api/comment/getcomments',headers:['Comment','Likes','Article ID','User ID','Created','Actions']},
@@ -74,7 +75,7 @@ export default function WorkspaceTable({ type, queue }) {
           }}>{label}</button>)}
     </div>}
     {rows.length>0 && <div className="table-scroll" tabIndex={0} aria-label={type+' table'}><table><thead><tr>{headers.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row._id}>{cells(row).map((cell,i)=><td key={headers[i]}>{cell}</td>)}</tr>)}</tbody></table></div>}
-    {busy ? <p role="status">Loading {type}…</p> : error ? <p role="alert">{error} <button className="story-link" onClick={()=>setRetry(n=>n+1)}>Try again</button></p> : !rows.length ? <p role="status">{queue ? 'Nothing is waiting for review.' : visibility ? 'No articles with this visibility.' : 'No '+(type==='posts'?'articles':type)+' yet.'}</p> : more && <button className="story-link" onClick={()=>setOffset(rows.length)}>Load more</button>}</section>;
+    {busy ? <Loading label={'Loading ' + type} shape="rows" count={6} /> : error ? <p role="alert">{error} <button className="story-link" onClick={()=>setRetry(n=>n+1)}>Try again</button></p> : !rows.length ? <p role="status">{queue ? 'Nothing is waiting for review.' : visibility ? 'No articles with this visibility.' : 'No '+(type==='posts'?'articles':type)+' yet.'}</p> : more && <button className="story-link" onClick={()=>setOffset(rows.length)}>Load more</button>}</section>;
 }
 
 WorkspaceTable.propTypes = { type:T.oneOf(['posts','users','comments']).isRequired, queue:T.bool };

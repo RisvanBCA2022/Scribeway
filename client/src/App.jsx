@@ -23,6 +23,7 @@ import Search from "./pages/Search"
 import Listing from "./pages/Listing"
 import { formats } from "./lib/formats"
 import { formatPath } from "./lib/listings"
+import Loading from './components/Loading'
 import ErrorPage from "./components/ErrorPage"
 import RouteBlock from "./components/RouteBlock"
 
@@ -57,7 +58,7 @@ function App() {
     <BrowserRouter>
       <ScrollTop />
     <Header />
-    <Suspense fallback={<main id="main-content" tabIndex={-1} className="utility-page" role="status">Loading…</main>}>
+    <Suspense fallback={<main id="main-content" tabIndex={-1} className="utility-page"><Loading label="Loading page" /></main>}>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<About />} />
