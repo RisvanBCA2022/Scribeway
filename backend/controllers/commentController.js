@@ -87,7 +87,7 @@ export const likecomment = async (req, res, next) => {
       [
         {$set:{likes:{$cond:[add,{$setUnion:[likes,[userId]]},{$setDifference:[likes,[userId]]}]}}},
         {$set:{numberOfLikes:{$size:'$likes'}}}
-      ], {new:true}
+      ], {returnDocument:'after',updatePipeline:true}
     );
     if (!updated) throw errorHandler(404,'Comment not found.');
     res.json(updated);
@@ -116,7 +116,7 @@ export const editcomment = async (req, res, next) => {
       {
         content: req.body.content,
       },
-      { new: true }
+      { returnDocument:'after' }
     );
     if (!editedComment) throw errorHandler(404,'Comment not found.');
     if (req.user.isAdmin) await recordActivity(req.user,'comment','edited',editedComment._id);

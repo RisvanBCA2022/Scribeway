@@ -62,7 +62,7 @@ export const updateUser = async (req, res, next) => {
           ...(req.body.password && req.user.googleVerified ? { linkedPasswordVerified: true } : {}),
         },
       },
-      { new: true, runValidators:true }
+      { returnDocument:'after', runValidators:true }
     );
 
     if (!updatedUser) return next(errorHandler(404, "User not found"));

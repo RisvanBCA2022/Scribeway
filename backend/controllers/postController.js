@@ -209,7 +209,7 @@ async function changeWorkingCopy(req,res) {
   // Keep public dates and revision history untouched until publication.
   const post = await Post.findOneAndUpdate(
     {...filter,updatedAt:req.body.updatedAt,...publishedArticles},update,
-    {new:true,runValidators:true,timestamps:false}
+    { returnDocument:'after',runValidators:true,timestamps:false}
   ).select('+workingCopy +previousRevision +olderRevisions').lean();
   if (!post) throw errorHandler(409,'Article unavailable or changed. Reload before saving.');
   res.json({...post,status:'published',content:cleanArticle(post.content)});
@@ -248,7 +248,7 @@ export const updatepost = async (req, res, next) => {
       {
         $unset:{workingCopy:1},
         $set: fields
-      },{new:true, runValidators:true}
+      },{ returnDocument:'after', runValidators:true}
     )
     
     if (!updatePost) throw errorHandler(409, "Article changed. Reload before saving.");

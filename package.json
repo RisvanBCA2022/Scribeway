@@ -21,7 +21,7 @@
     "express": "^4.22.3",
     "firebase-admin": "^14.5.1",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.24.10",
+    "mongoose": "^9.13.6",
     "nodemon": "^3.0.2",
     "sanitize-html": "^2.18.2",
     "sitemap": "^7.1.1"

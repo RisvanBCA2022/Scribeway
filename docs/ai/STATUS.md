@@ -1,6 +1,6 @@
 # Current handoff
 
-Phase 1 of the Blocks redesign is built from the [design](../superpowers/specs/2026-12-25-blocks-redesign-design.md) and [plan](../superpowers/plans/2026-12-25-blocks-redesign.md). Backend tests, lint, the client build, `test:release` and `features-check` passed on Node 22 against temporary databases. The optional restore drill was not run. Still to do: choose formats for existing posts. The MongoDB driver advisory needs a Mongoose 9 upgrade. Scores, checklists and other review or guide features are phase 2.
+Phase 1 of the Blocks redesign is built from the [design](../superpowers/specs/2026-12-25-blocks-redesign-design.md) and [plan](../superpowers/plans/2026-12-25-blocks-redesign.md). Backend tests, lint, the client build, `test:release` and `features-check` passed on Node 22 against temporary databases. The optional restore drill was not run. Still to do: choose formats for existing posts. Scores, checklists and other review or guide features are phase 2.
 
 ## Earlier work
 
