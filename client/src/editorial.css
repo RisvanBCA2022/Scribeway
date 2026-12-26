@@ -17,12 +17,17 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 
 /* Coloured blocks */
 .article-cover { background: var(--tile); color: var(--tile-ink); }
+/* A shown photo leaves no colour at its edges. */
+.article-cover[data-art="false"][data-loading="false"] { background: none; }
 /* Words over a cover: always light on a dark shade, in every theme */
 .story-tile, .reader-lead { --shade: var(--cover-shade, #0E1115); --focus: #FFFFFF; background: var(--shade); color: #FFFFFF; }
 .tile-kind .swatch, .card-kind .swatch { margin-inline-end: 8px; }
 
 /* A drawing in place of a cover stays quiet, so real art and scores stand out */
 :is(.tile-cover, .lead-cover)[data-art="true"] { filter: saturate(.6) brightness(.5); }
+
+/* List tools in the editor */
+.review-fields > p { font-size: 16px; line-height: 1.5; }
 
 /* Scores: a ring on the cover */
 .score-ring { --band: #46D6A0; display: grid; flex: none; place-items: center; width: var(--ring, 58px); height: var(--ring, 58px); border-radius: 50%; background: radial-gradient(closest-side, #0E1115 79%, transparent 80.5%), conic-gradient(var(--band) var(--score), #59616E 0); color: #FFFFFF; font: 800 calc(var(--ring, 58px) * .4)/1 var(--head); letter-spacing: -.04em; pointer-events: none; }

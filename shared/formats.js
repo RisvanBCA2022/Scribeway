@@ -4,6 +4,7 @@ const names = new Map([
   ['news', ['News','News']],
   ['review', ['Review','Reviews']],
   ['guide', ['Guide','Guides']],
+  ['list', ['List','Lists']],
   ['tutorial', ['Tutorial','Tutorials']],
   ['essay', ['Essay','Essays']],
   ['article', ['Article','Articles']],

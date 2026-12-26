@@ -19,7 +19,7 @@ export default function DraftPreview({ draft }) {
   const attributes = Object.entries(rootAttributes(preferences)).map(([name,value]) => name + '="' + value + '"').join(' ');
   const html = !open ? '' : '<!doctype html><html lang="en" ' + attributes + '><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + policy +
     '"><link rel="stylesheet" href="' + fontUrl.replaceAll('&', '&amp;') + '"><style>' + themeStyles + articleStyles +
-    'body{margin:16px;background:var(--surface);color:var(--ink)}</style></head><body><div class="post-content">' + articleMarkup(draft.content || '').html + '</div></body></html>';
+    'body{margin:16px;background:var(--surface);color:var(--ink)}</style></head><body><div class="post-content">' + articleMarkup(draft.content || '', draft.format === 'list' ? { order:draft.listOrder } : undefined).html + '</div></body></html>';
 
   return (
     <section className="preview-area">

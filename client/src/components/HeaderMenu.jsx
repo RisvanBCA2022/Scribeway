@@ -33,7 +33,7 @@ HeaderMenu.propTypes = { id:T.string.isRequired, label:T.string.isRequired, to:T
 export function SubjectBlocks({ format, to, subjects }) {
   const plural = formatPlural(format);
   return <><Link className="menu-all" to={to}><span>All {plural.toLowerCase()}</span><ArrowRight size={24} aria-hidden="true" /></Link>
-    <ul className="menu-blocks">{subjects.map(({ slug, name, score }) => <li key={slug}><Link to={'/subjects/' + encodeURIComponent(slug)}><span>{name}</span>
+    <ul className="menu-blocks">{subjects.map(({ slug, name, score, post }) => <li key={slug}><Link to={(post ? '/posts/' : '/subjects/') + encodeURIComponent(slug)}><span>{name}</span>
       {score !== undefined && <strong>{score}<span className="sr-only"> out of 10</span></strong>}</Link></li>)}</ul></>;
 }
-SubjectBlocks.propTypes = { format:T.string.isRequired, to:T.string.isRequired, subjects:T.arrayOf(T.shape({ slug:T.string, name:T.string, score:T.number })).isRequired };
+SubjectBlocks.propTypes = { format:T.string.isRequired, to:T.string.isRequired, subjects:T.arrayOf(T.shape({ slug:T.string, name:T.string, score:T.number, post:T.bool })).isRequired };

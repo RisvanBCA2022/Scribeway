@@ -96,13 +96,13 @@ function ArticleReader({ slug }) {
   const review = post.format === 'review' && post.review;
   return (
     <main id="main-content" tabIndex={-1} className="reader-page">
-      <article style={coverColors(post.imageColor) || undefined} data-side={review ? 'review' : post.format === 'guide' ? 'guide' : undefined}>
+      <article style={coverColors(post.imageColor) || undefined} data-side={review ? 'review' : ['guide','list'].includes(post.format) ? 'guide' : undefined}>
         <ReaderHeading post={post} />
         <ReaderTools post={post}/>
         {post.imageCredit && <p className="cover-credit">{post.imageCredit}</p>}
         <div className="reader-columns">
           {review && <ReviewPanel review={review} />}
-          {review ? <div className="reader-main"><ArticleBody post={post} /></div> : <ArticleBody post={post} sideOutline={post.format === 'guide'} />}
+          {review ? <div className="reader-main"><ArticleBody post={post} /></div> : <ArticleBody post={post} sideOutline={['guide','list'].includes(post.format)} />}
           {review && <ReviewFacts review={review} />}
         </div>
         {post.tags?.length > 0 && <nav className="reading-column filter-list" aria-label="Article tags">{post.tags.map(tag=><Link key={tag} className="filter-chip" to={'/search?tag='+encodeURIComponent(tag)}>{tag}</Link>)}</nav>}

@@ -12,7 +12,7 @@ import { policyText, publicSite } from '../utils/site.js';
 import { policyBlocks, policyTitles } from '../../shared/policies.js';
 import { subjectDetails, subjectPath, subjectSchema } from '../../shared/subjects.js';
 import { reviewKindType } from '../../shared/review.js';
-import { findSubject, publicMenu } from './subjects.js';
+import { findSubject, listMatches, publicMenu } from './subjects.js';
 import { scoringPage } from '../../shared/site.js';
 import { enabled as readershipEnabled } from './readership.js';
 import sanitizeHtml from 'sanitize-html';
@@ -135,9 +135,10 @@ export async function publicPage(req, res, next) {
       '<meta name="twitter:card" content="summary_large_image">' + preload([post.image]) + '<script type="application/ld+json">' +
       JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>';
     const links = await seriesLinks(post);
+    const matches = post.format === 'list' ? await listMatches(post) : undefined;
     const seriesNav = post.series ? '<nav aria-label="Series">'+escape(post.series.name)+' - Part '+post.series.part+
       [links.previous,links.next].filter(Boolean).map(item=>' <a href="'+articlePath(item.slug)+'">'+escape(item.title)+'</a>').join('')+'</nav>' : '';
-    const seed = { format:post.format, subject:post.subject, checked:post.checked, review:post.review, series:post.series, seriesLinks:links, seoTitle:post.seoTitle, seoDescription:post.seoDescription, userId:post.userId, _id:post._id, title:post.title, slug, tags:post.tags, category:post.category, image:post.image, imageAlt:post.imageAlt,
+    const seed = { format:post.format, listOrder:post.listOrder, listMatches:matches, subject:post.subject, checked:post.checked, review:post.review, series:post.series, seriesLinks:links, seoTitle:post.seoTitle, seoDescription:post.seoDescription, userId:post.userId, _id:post._id, title:post.title, slug, tags:post.tags, category:post.category, image:post.image, imageAlt:post.imageAlt,
       imageCredit:post.imageCredit, imageColor:post.imageColor, byline, description:post.description, createdAt:post.createdAt, updatedAt:post.updatedAt, publishedAt:published, measureReads:readershipEnabled() };
     const initial = '<script type="application/json" id="initial-article">' + JSON.stringify(seed).replaceAll('<', '\\u003c') + '</script>';
     res.send(renderShell(template, pageTitle(title), meta,

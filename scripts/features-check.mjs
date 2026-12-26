@@ -942,6 +942,36 @@ try {
     await request('/api/site',boss,'PUT',site);
     for (const post of catalog) await request('/api/post/deletepost/'+post._id+'/'+boss.user.id,boss,'DELETE');
     console.log('Passed header panels by mouse, keyboard and phone, trending links and news.');
+    // A top 10 is written with ordinary headings, and picks up scores by itself.
+    const scored10 = await request('/api/post/create',author,'POST',{title:'Lantern review',content:'<p>x</p>',subject:'Lantern Road',format:'review',review:{kind:'game',score:6.5},status:'published'},201);
+    await become(author,'/create-post');
+    await waitFor("!!document.querySelector('.ql-editor') && !!document.querySelector('input[name=format][value=list]')");
+    await evaluate("document.querySelector('input[name=format][value=list]').click()");
+    await waitFor("[...document.querySelectorAll('button')].some(button=>button.textContent==='Start a top 10')");
+    await press('Start a top 10');
+    await waitFor("document.querySelectorAll('.ql-editor h2').length===10 && ![...document.querySelectorAll('button')].some(button=>button.textContent==='Start a top 10') && getSelection().toString()==='Name this entry'");
+    await fits();
+    await fill('.headline-input','Best lamps');
+    await visibility('published');
+    await submit();
+    await waitFor("document.querySelector('[role=alert]')?.textContent.includes('Name or remove the empty entries')");
+    await evaluate("(()=>{const box=document.querySelector('.ql-editor');box.focus();getSelection().selectAllChildren(box);const clip=new DataTransfer();clip.setData('text/html','<p>Intro</p><h2>Second place</h2><p>Good.</p><h2>lantern road</h2><p>Best.</p><h2>Also nice:</h2><p>More.</p>');box.dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip,bubbles:true,cancelable:true}))})()");
+    await waitFor("document.querySelectorAll('.ql-editor h2').length===3");
+    await evaluate("document.querySelector('input[name=list-order][value=down]').click()");
+    await press('Add an entry');
+    await waitFor("document.querySelectorAll('.ql-editor h2').length===4 && getSelection().toString()==='Name this entry'");
+    await evaluate("document.execCommand('insertText',false,'Winner')");
+    await waitFor("[...document.querySelectorAll('.ql-editor h2')].at(-1).textContent==='Winner'");
+    await submit();
+    await waitFor("location.pathname==='/posts/best-lamps' && document.querySelectorAll('.ranked').length===3");
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('.ranked')].map(entry=>[entry.querySelector('.rank-number').textContent,entry.querySelector('h2').textContent,entry.querySelector('.score-ring strong')?.textContent||''].join('|'))"),['3|Second place|','2|lantern road|6.5','1|Winner|']);
+    assert.ok(await evaluate("document.querySelector('.rank-link a').getAttribute('href')==='/subjects/lantern-road' && document.querySelector('.article-outline').textContent.includes('2. lantern road')"));
+    await fits();
+    const topList = (await request('/api/post/getposts?slug=best-lamps')).posts[0];
+    assert.equal(topList.listOrder,'down');
+    assert.ok((await request('/posts/best-lamps')).includes('"@type":"ItemList"') && (await request('/api/post/menu')).menus.list.some(item=>item.name==='Best lamps'));
+    for (const post of [scored10,topList]) await request('/api/post/deletepost/'+post._id+'/'+boss.user.id,boss,'DELETE');
+    console.log('Passed writing a ranked list with scores, a countdown and unfinished entries.');
     // A reload shows nothing half-made, needs no second request for the menus, and keeps the reader's place.
     await call('Emulation.setDeviceMetricsOverride',{width:1280,height:500,deviceScaleFactor:1,mobile:false});
     await call('Page.navigate',{url:origin+'/posts/road'});

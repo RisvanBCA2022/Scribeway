@@ -72,5 +72,6 @@
 [data-format="news"] { --tile: #C8371B; --tile-ink: #FFFFFF; }
 [data-format="review"] { --tile: #FFC53D; }
 [data-format="guide"] { --tile: #1B7048; --tile-ink: #FFFFFF; }
+[data-format="list"] { --tile: #6A3FA3; --tile-ink: #FFFFFF; }
 [data-format="tutorial"] { --tile: #2349B8; --tile-ink: #FFFFFF; }
 [data-format="essay"] { --tile: #F5BCD3; }

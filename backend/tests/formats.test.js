@@ -14,7 +14,7 @@ const fail = error => { throw error; };
 const reply = () => ({ status() { return this; }, json(value) { this.value = value; } });
 
 test('unknown formats fall back to article for display', () => {
-  assert.deepEqual(formats,['news','review','guide','tutorial','essay','article']);
+  assert.deepEqual(formats,['news','review','guide','list','tutorial','essay','article']);
   for (const value of [undefined,null,'','recipe','constructor']) assert.equal(articleFormat(value),'article');
   assert.equal(formatName('review'),'Review');
   assert.equal(formatPlural(undefined),'Articles');

@@ -1,4 +1,5 @@
 import { Quill } from 'react-quill-new';
+import { newEntry } from '../../../shared/lists.js';
 import { videoFrom } from './video';
 
 const Delta = Quill.import('delta');
@@ -69,4 +70,20 @@ export function imageAt(quill, node) {
 
 export function updateImage(quill, index, { alt, width }) {
   quill.formatText(index, 1, { alt:alt.trim() || false, width:width || false }, 'user');
+}
+
+// Adds empty list entries at the end, and selects the first name so that typing replaces it.
+export function insertEntries(quill, count) {
+  const last = quill.getLength() - 1;
+  const [line] = quill.getLine(last);
+  const before = line.formats(), started = line.length() > 1 || line instanceof BlockEmbed;
+  let change = new Delta().retain(last);
+  if (started) change = change.insert('\n', before);
+  for (let number = 0; number < count; number++) {
+    change = change.insert(newEntry).insert('\n', { header:2 });
+    if (number < count - 1) change = change.insert('\n');
+  }
+  quill.updateContents(change.retain(1, cleared(before)), 'user');
+  quill.focus();
+  quill.setSelection(last + (started ? 1 : 0), newEntry.length, 'user');
 }

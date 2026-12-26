@@ -1,6 +1,7 @@
 import Post from '../models/postModel.js';
 import { articleFormat, formats } from '../../shared/formats.js';
 import { editorialSection } from '../../shared/topics.js';
+import { listEntries } from '../../shared/lists.js';
 import { subjectSlug } from '../../shared/subjects.js';
 import { errorHandler } from '../utils/errorHandler.js';
 import { publishedArticles } from '../utils/publication.js';
@@ -46,6 +47,20 @@ export async function readSubject(req, res, next) {
   } catch (error) { next(error); }
 }
 
+// Which entries of a list have a page here, and the newest score each one got.
+export async function listMatches(post) {
+  const wanted = new Set(listEntries(post.content).map(({ name }) => subjectSlug(name)).filter(Boolean));
+  if (!wanted.size) return {};
+  const rows = await Post.aggregate([{ $match:{ $and:[publishedArticles, { subject:{ $type:'string', $ne:'' }, _id:{ $ne:post._id } }] } },
+    { $project:{ subject:1, score:'$review.score', date:{ $ifNull:['$publishedAt','$createdAt'] } } }, { $sort:{ date:1, _id:1 } }]);
+  const matches = {};
+  for (const { subject, score } of rows) {
+    const slug = subjectSlug(subject);
+    if (wanted.has(slug)) matches[slug] = { ...matches[slug], ...(typeof score === 'number' && { score }) };
+  }
+  return matches;
+}
+
 // What the header offers: used formats and topics, and the newest subjects in each format.
 export async function publicMenu() {
   const rows = await Post.aggregate([{ $match:publishedArticles },
@@ -71,6 +86,8 @@ export async function publicMenu() {
     .sort((a, b) => place(a.slug) - place(b.slug) || b.formats[format].date - a.formats[format].date || (a.slug < b.slug ? -1 : 1)).slice(0, menuSize)
     .map(({ slug, spellings, formats:own }) => ({ slug, name:[...spellings].sort((a, b) => b[1] - a[1] || capitals(b[0]) - capitals(a[0]))[0][0],
       ...(format === 'review' && typeof own.review.score === 'number' && { score:own.review.score }) }))]));
+  if (menus.list) menus.list = (await Post.aggregate([...releasePage({ ...publishedArticles, format:'list' }, -1, 0, menuSize), { $project:{ title:1, slug:1 } }]))
+    .map(({ title, slug }) => ({ slug, name:title, post:true }));
   return { formats:Object.keys(menus), menus, topics:[...topics].sort() };
 }
 

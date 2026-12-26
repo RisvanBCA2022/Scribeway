@@ -9,9 +9,10 @@ import { createPost, updatePost, fetchPost } from '@/actions/postActions';
 import { articleFormat, formatName, formats } from '@/lib/formats';
 import { colorOfAddress, colorOfFile } from '@/lib/coverColor';
 import { boxHandler } from '@/lib/editorBoxes';
-import { imageAt, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
+import { imageAt, insertEntries, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
 import { imageTypes, maxPickedMB } from '@/lib/shrinkImage';
 import SectionField from './SectionField';
+import ListFields from './ListFields';
 import ReviewFields from './ReviewFields';
 import MediaLibrary from './MediaLibrary';
 import { ImageOptions, VideoLink } from './EditorMedia';
@@ -91,8 +92,8 @@ export default function ArticleEditor({ id, source }) {
       if (!active) return;
       if (!post) setError('Article unavailable.');
       else if (source) {
-        const { content, category, format, subject, checked, review, tags, description, image, imageAlt, imageCredit, imageColor } = post;
-        setDraft({ title:'Copy of ' + post.title, status:'draft', content, category, format, subject, checked, review, tags,
+        const { content, category, format, listOrder, subject, checked, review, tags, description, image, imageAlt, imageCredit, imageColor } = post;
+        setDraft({ title:'Copy of ' + post.title, status:'draft', content, category, format, listOrder, subject, checked, review, tags,
           description, image, imageAlt, imageCredit, imageColor });
         setNotice('Review the headline and shared images before saving this copy.');
       }
@@ -321,6 +322,8 @@ export default function ArticleEditor({ id, source }) {
         <input name="checked" maxLength={160} placeholder="patch 1.2 on 20 December 2026"
           value={draft.checked || ''} onChange={event=>change('checked',event.target.value)}/>
       </label>}
+      {draft.format === 'list' && <ListFields order={draft.listOrder} empty={!draft.content.replace(/<[^>]*>/g,'').trim() && !draft.content.includes('<img')} onOrder={value=>change('listOrder',value)}
+        onAdd={count=>insertEntries(editor.current.getEditor(),count)}/>}
       {draft.format === 'review' && <ReviewFields value={draft.review} onChange={review=>change('review',review)}/>}
       <details className="editor-seo">
         <summary>Search and sharing</summary>
@@ -383,7 +386,7 @@ export default function ArticleEditor({ id, source }) {
         const revision = [draft.previousRevision, ...(draft.olderRevisions || [])][event.target.value];
         if (!revision || (dirty && !window.confirm('Replace unsaved changes with this version?'))) return;
         setDraft(previous => ({ ...previous, title:revision.title, content:revision.content,
-          category:revision.category, format:articleFormat(revision.format), subject:revision.subject || null, checked:revision.checked || null, review:revision.review || null, series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '', imageColor:revision.imageColor || '',
+          category:revision.category, format:articleFormat(revision.format), subject:revision.subject || null, checked:revision.checked || null, listOrder:revision.listOrder || null, review:revision.review || null, series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '', imageColor:revision.imageColor || '',
           seoTitle:revision.seoTitle || '', seoDescription:revision.seoDescription || '',
           description:revision.description || '', featured:Boolean(revision.featured) }));
         setDirty(true); setNotice('Previous published copy loaded. Preview and save to apply it.');

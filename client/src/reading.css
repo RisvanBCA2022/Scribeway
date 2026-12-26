@@ -71,6 +71,23 @@
   .gallery .zoom:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
+/* Lists: numbered entries with their own covers */
+.ranked { margin-top: 2.4em; }
+.post-content > .ranked:first-child { margin-top: 0; }
+.rank-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 1.1em; }
+.rank-name { display: flex; align-items: flex-end; gap: 18px; min-width: 0; }
+.post-content .rank-name h2 { margin: 0; line-height: 1.05; }
+.rank-number { flex: none; color: var(--page-accent, var(--ink)); font: 800 clamp(60px, 9vw, 104px)/.76 var(--head); letter-spacing: -.06em; }
+.rank-head.has-picture { display: block; overflow: hidden; }
+.has-picture .zoom { width: 100%; margin: 0; }
+.has-picture .zoom img { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+/* The name lies over the picture, which still opens when pressed. */
+.has-picture .rank-name { position: absolute; inset: auto 0 0; padding: 90px 22px 22px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--cover-shade, #0E1115) 70%, transparent) 45%, var(--cover-shade, #0E1115)); color: #FFFFFF; pointer-events: none; }
+.has-picture .rank-number { color: #FFFFFF; }
+.has-picture .score-ring { --ring: 76px; position: absolute; top: 16px; right: 16px; }
+.rank-head .score-ring { margin: 0; }
+.rank-link a { display: inline-block; padding-block: 8px; font-weight: 700; }
+
 /* Code colours */
 .post-content { --code-word: #8A1F6B; --code-text: #1B6242; --code-number: #8F3E00; }
 .dark .post-content { --code-word: #F5BCD3; --code-text: #B2E3C9; --code-number: #FFD27A; }

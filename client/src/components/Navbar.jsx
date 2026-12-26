@@ -11,7 +11,7 @@ import { topicName } from '../lib/topics';
 import HeaderMenu, { SubjectBlocks } from './HeaderMenu';
 
 // Formats with a place of their own in the bar. The rest go under More.
-const inBar = ['news', 'review', 'guide', 'tutorial'];
+const inBar = ['news', 'review', 'guide', 'list'];
 
 const seed = document.getElementById('site-menu');
 const seeded = seed && JSON.parse(seed.textContent);
