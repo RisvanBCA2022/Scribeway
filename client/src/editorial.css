@@ -284,6 +284,9 @@ main:has(> .loading:only-child) { min-height: 100vh; }
 .page-intro { color: var(--muted-ink); font-size: 18px; margin-bottom: 28px; }
 .notice { padding: 24px; background: var(--surface); }
 .notice h1 { margin-bottom: 0; }
+/* The article is locked until the writer chooses, so the choice stays in view. */
+.editor-recovery { position: sticky; top: var(--mast-height); z-index: 4; margin-bottom: 24px; padding: 14px 20px; border: 2px solid var(--ink); }
+.editor-recovery button { margin-left: 16px; }
 .account-page { width: min(calc(100% - 2 * var(--gutter)), 460px); margin: clamp(24px, 5vw, 64px) auto; padding: clamp(20px, 5vw, 36px); background: var(--surface); }
 
 /* Forms */

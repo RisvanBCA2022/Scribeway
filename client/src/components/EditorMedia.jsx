@@ -1,11 +1,14 @@
 import T from 'prop-types';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import PopupDialog from './PopupDialog';
 import { Button } from './ui/button';
+import { imageTypes } from '@/lib/shrinkImage';
 
 const sizes = [['', 'Full width'], ['50%', 'Half'], ['33%', 'One third']];
 
-export function ImageOptions({ image, onSave, onRemove, onClose }) {
+export function ImageOptions({ image, progress, error, onSave, onReplace, onRemove, onClose }) {
+  const picker = useRef(null);
+  const busy = progress !== null;
   const [alt, setAlt] = useState(image.alt);
   const [width, setWidth] = useState(image.width);
   return <PopupDialog title="Image options" onClose={onClose}>
@@ -16,12 +19,16 @@ export function ImageOptions({ image, onSave, onRemove, onClose }) {
       <div className="choice-row">{sizes.map(([value, label]) => <label className="choice" key={label}>
         <input type="radio" name="image-width" value={value} checked={width === value} onChange={() => setWidth(value)} /><span>{label}</span></label>)}</div>
       <small>Phones always show the full width.</small></fieldset>}
-    <div className="flex flex-wrap items-center gap-3"><Button type="button" onClick={() => onSave({ alt, width })}>Save image</Button>
-      <button type="button" className="text-action" onClick={onRemove}>Remove from article</button></div>
+    {error && <p role="alert" className="field-error">{error}</p>}
+    <input ref={picker} type="file" name="replace-image" hidden accept={imageTypes.join(',')}
+      onChange={event => { const [file] = event.target.files; event.target.value = ''; if (file) onReplace(file); }} />
+    <div className="flex flex-wrap items-center gap-3"><Button type="button" disabled={busy} onClick={() => onSave({ alt, width })}>Save image</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => picker.current.click()}>{busy ? 'Replacing ' + progress + '%' : 'Replace image'}</Button>
+      <button type="button" className="text-action" disabled={busy} onClick={onRemove}>Remove from article</button></div>
   </PopupDialog>;
 }
 ImageOptions.propTypes = { image:T.shape({ src:T.string, alt:T.string, width:T.string, gallery:T.bool }).isRequired,
-  onSave:T.func.isRequired, onRemove:T.func.isRequired, onClose:T.func.isRequired };
+  progress:T.number, error:T.string, onReplace:T.func.isRequired, onSave:T.func.isRequired, onRemove:T.func.isRequired, onClose:T.func.isRequired };
 
 export function VideoLink({ onInsert, onClose }) {
   const [link, setLink] = useState('');

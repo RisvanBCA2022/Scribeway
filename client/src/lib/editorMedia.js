@@ -72,6 +72,15 @@ export function updateImage(quill, index, { alt, width }) {
   quill.formatText(index, 1, { alt:alt.trim() || false, width:width || false }, 'user');
 }
 
+// Swaps one picture for another in the same place and size. The old description no longer applies.
+export function replaceImage(quill, index, old, src) {
+  const op = quill.getContents(index, 1).ops[0];
+  if (op?.insert?.image !== old) throw Error('That picture is no longer in the article.');
+  const kept = { ...op.attributes };
+  delete kept.alt;
+  quill.updateContents(new Delta().retain(index).insert({ image:src }, kept).delete(1), 'user');
+}
+
 // Adds empty list entries at the end, and selects the first name so that typing replaces it.
 export function insertEntries(quill, count) {
   const last = quill.getLength() - 1;

@@ -9,7 +9,7 @@ import { createPost, updatePost, fetchPost } from '@/actions/postActions';
 import { articleFormat, formatName, formats } from '@/lib/formats';
 import { colorOfAddress, colorOfFile } from '@/lib/coverColor';
 import { boxHandler } from '@/lib/editorBoxes';
-import { imageAt, insertEntries, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
+import { imageAt, insertEntries, insertImages, insertVideo, replaceImage, updateImage } from '@/lib/editorMedia';
 import { imageTypes, maxPickedMB } from '@/lib/shrinkImage';
 import SectionField from './SectionField';
 import ListFields from './ListFields';
@@ -70,7 +70,6 @@ export default function ArticleEditor({ id, source }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState(null);
-  const [file, setFile] = useState(null);
   const uploadTask = useRef(null);
   const editor = useRef(null);
   const insertion = useRef(null);
@@ -78,6 +77,8 @@ export default function ArticleEditor({ id, source }) {
   const [asGallery,setAsGallery] = useState(true);
   const [adding,setAdding] = useState(false);
   const [picture,setPicture] = useState(null);
+  const [pictureError,setPictureError] = useState('');
+  const recoveryNotice = useRef(null);
   const [addingVideo,setAddingVideo] = useState(false);
   // The editor keeps its first options, so they reach the latest functions through this ref.
   const media = useRef({});
@@ -157,8 +158,6 @@ export default function ArticleEditor({ id, source }) {
       catch (reason) { setError(reason.message); }
       return;
     }
-    coverInput.current.value = '';
-    setFile(null);
     setDirty(true);
     setNotice(src ? 'Cover selected. Save to apply it.' : 'Cover removed. Save to apply it.');
     setDraft(previous=>({...previous,image:src,imageAlt:alt,imageCredit:credit,imageColor:''}));
@@ -195,24 +194,53 @@ export default function ArticleEditor({ id, source }) {
     } catch (reason) { problem = reason.message; }
     if (problem) setError(problem);
   }
+  async function replacePicture(file) {
+    if (progress !== null) return;
+    const quill = editor.current.getEditor(), old = picture.src;
+    let position = picture.index;
+    // The window can be closed during the upload, so follow the picture while the writer types.
+    const follow = change => { position = change.transformPosition(position); };
+    quill.on('text-change',follow);
+    setProgress(0); setPictureError(''); setError(''); setNotice('');
+    try {
+      const task = await startImageUpload(file,'covers',user,setProgress);
+      if (!mounted.current) { task.cancel(); return; }
+      uploadTask.current = task;
+      const src = await task.done;
+      if (!mounted.current) return;
+      quill.off('text-change',follow);
+      replaceImage(quill,position,old,src);
+      setPicture(open => open && imageAt(quill,quill.getLeaf(position+1)[0].domNode));
+      setNotice('Image replaced. Describe the new one, then save the article.');
+    } catch (reason) {
+      const message = reason.message || 'Image upload failed.';
+      setPictureError(message); setError(message);
+    } finally { quill.off('text-change',follow); if (mounted.current) setProgress(null); }
+  }
   useEffect(() => {
     media.current = {
+      open(node) {
+        // The article is locked until the writer decides about the unsaved copy.
+        if (recovery) { recoveryNotice.current?.querySelector('button').focus(); return; }
+        if (saving) return;
+        setPictureError(''); setPicture(imageAt(editor.current.getEditor(),node));
+      },
       add:addImages,
       video:() => setAddingVideo(true),
       image() {
         const selected = imageAt(editor.current.getEditor());
-        if (selected) setPicture(selected); else imageInput.current.click();
+        if (selected) { setPictureError(''); setPicture(selected); } else imageInput.current.click();
       },
     };
   });
   useEffect(() => {
     const root = editor.current?.getEditor().root;
-    const open = event => { if (event.target.tagName === 'IMG') setPicture(imageAt(editor.current.getEditor(),event.target)); };
+    const open = event => { if (event.target.tagName === 'IMG') media.current.open(event.target); };
     root?.addEventListener('click',open);
     return () => root?.removeEventListener('click',open);
   }, [ready]);
-  async function upload() {
-    if (!file) return;
+  async function uploadCover(file) {
+    if (!file || progress !== null) return;
     setProgress(0);
     setError('');
     try {
@@ -221,9 +249,10 @@ export default function ArticleEditor({ id, source }) {
       uploadTask.current = task;
       const [image, imageColor] = await Promise.all([task.done, colorOfFile(file)]);
       if (!mounted.current) return;
-      setDirty(true); setNotice('');
-      setDraft(previous => ({ ...previous, image, imageColor }));
-      setFile(null);
+      setDirty(true);
+      setNotice(draft.image ? 'Cover replaced. Check its description and credit, then save.' : 'Cover added. Save to apply it.');
+      // The old picture's description and credit do not belong to the new one.
+      setDraft(previous => ({ ...previous, image, imageColor, ...(previous.image && { imageAlt:'', imageCredit:'' }) }));
     } catch (err) { setError(err.message || 'Cover upload failed.'); }
     finally { setProgress(null); }
   }
@@ -289,12 +318,12 @@ export default function ArticleEditor({ id, source }) {
   return <main id="main-content" tabIndex={-1} className="utility-page editor-page"><Link className="back-link" to="/dashboard?tab=posts">← Articles</Link>
     <h1>{id ? 'Edit article' : 'New article'}</h1>
     {notice && <p role="status" className="field-success">{notice}</p>}
-    {recovery && draft && <aside className="notice">This tab has unsaved work. {(recovery.updatedAt !== draft.updatedAt || recovery.workingVersion !== draft.workingVersion) && 'The server copy has changed.'}
+    {recovery && draft && <aside ref={recoveryNotice} className="notice editor-recovery"><strong>This tab has unsaved work.</strong> Choose one to continue editing. {(recovery.updatedAt !== draft.updatedAt || recovery.workingVersion !== draft.workingVersion) && 'The server copy has changed.'}
       <button type="button" className="text-action" onClick={() => {
         setDraft(previous => ({ ...previous, ...recovery, updatedAt:previous.updatedAt, workingVersion:previous.workingVersion,
           savedAt:previous.savedAt, live:previous.live, waiting:previous.waiting, reviewNote:previous.reviewNote,
           status:!previous.live && ['working','submitted'].includes(recovery.status) ? previous.status : recovery.status })); setDirty(true); setRecovery(null);
-      }}>Recover work</button> <button type="button" onClick={discardRecovery}>Discard copy</button></aside>}
+      }}>Recover work</button> <button type="button" className="text-action" onClick={discardRecovery}>Discard copy</button></aside>}
     {draft?.reviewNote && <aside className="notice review-note"><strong>{user.isAdmin ? 'Your note to the writer' : 'Sent back with a note'}</strong><p>{draft.reviewNote}</p></aside>}
     {!draft ? (error ? <p role="alert">{error}</p> : <Loading label="Loading article" shape="rows" count={6} />) :
     <form onSubmit={save} className="editor-grid"><fieldset className="editor-writing" disabled={saving || Boolean(recovery)}>
@@ -354,7 +383,7 @@ export default function ArticleEditor({ id, source }) {
         <label className="site-switch"><input type="checkbox" name="as-gallery" checked={asGallery} onChange={event => setAsGallery(event.target.checked)}/>Show several images together as a gallery</label>
         <div><Button type="button" variant="outline" onClick={() => setAddingVideo(true)}>Add a video</Button></div>
         {adding && <p role="status">Adding images… {progress}%</p>}</div>
-      {picture && <ImageOptions image={picture} onClose={() => setPicture(null)}
+      {picture && <ImageOptions key={picture.src} image={picture} progress={progress} error={pictureError} onReplace={replacePicture} onClose={() => setPicture(null)}
         onSave={options => { updateImage(editor.current.getEditor(),picture.index,options); setPicture(null); }}
         onRemove={() => { editor.current.getEditor().deleteText(picture.index,1,'user'); setPicture(null); }}/>}
       {addingVideo && <VideoLink onClose={() => setAddingVideo(false)}
@@ -373,11 +402,11 @@ export default function ArticleEditor({ id, source }) {
       </label>}
       <label>Tags (comma-separated)<input maxLength={327} value={(draft.tags || []).join(',')} onChange={e=>change('tags',e.target.value.split(','))}/></label>
       <MediaLibrary onChoose={chooseMedia} disabled={saving || progress !== null}/>
-      <label>Cover image<input ref={coverInput} type="file" accept="image/*" disabled={saving || progress !== null} onChange={e=>setFile(e.target.files[0])}/>
-        <small>Up to {maxPickedMB} MB. Wide pictures work best.</small></label>
+      <label>Cover image<input ref={coverInput} type="file" accept="image/*" disabled={saving || progress !== null} onChange={event=>{ const [file] = event.target.files; event.target.value = ''; uploadCover(file); }}/>
+        <small>{progress !== null && !adding && !picture ? 'Uploading '+progress+'%' : 'Up to '+maxPickedMB+' MB. Wide pictures work best.'}</small></label>
       {draft.image && <><ArticleCover post={draft} className="cover-thumb" fallback />
-        <button type="button" className="text-action" disabled={progress !== null} onClick={()=>chooseMedia('cover')}>Remove cover</button></>}
-      <Button type="button" variant="outline" disabled={!file || progress !== null || saving} onClick={upload}>{progress === null ? 'Upload cover' : 'Uploading '+progress+'%'}</Button>
+        <div className="flex flex-wrap items-center gap-3"><Button type="button" variant="outline" disabled={progress !== null} onClick={()=>coverInput.current.click()}>Replace cover</Button>
+          <button type="button" className="text-action" disabled={progress !== null} onClick={()=>chooseMedia('cover')}>Remove cover</button></div></>}
       <label>Cover description<input value={draft.imageAlt || ''} maxLength={300} onChange={e=>change('imageAlt',e.target.value)}/></label>
       <label>Cover credit<input value={draft.imageCredit || ''} maxLength={200} onChange={e=>change('imageCredit',e.target.value)}/></label>
       {user.isAdmin && <label className="feature-control"><input type="checkbox" checked={Boolean(draft.featured)} onChange={e=>change('featured',e.target.checked)}/> Feature on homepage</label>}
