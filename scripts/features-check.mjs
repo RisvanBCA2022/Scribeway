@@ -826,8 +826,6 @@ try {
       await waitFor("!!document.querySelector('.ql-editor')");
       await divert();
       await pick('input[accept="image/*"]');
-      await waitFor("[...document.querySelectorAll('button')].some(button=>button.textContent==='Upload cover' && !button.disabled)");
-      await press('Upload cover');
       // This browser cannot load the picture, so read the address kept in the unsaved draft.
       await waitFor("Object.values(sessionStorage).join().includes('https://res.cloudinary.com/test-cloud/image/upload/c_limit,w_1600/f_auto,q_auto/v1/scribeway/covers/')");
       await pick('input[accept^="image/jpeg"]','image/gif');
@@ -855,6 +853,27 @@ try {
       await fill('input[name=image-alt]','Second shot');
       await press('Save image');
       await waitFor("document.querySelectorAll('.box-gallery img')[1].alt==='Second shot'");
+      // Replacing keeps the place and size, and asks for a new description.
+      const swap = async (selector,at)=>{
+        const picture = "document.querySelectorAll("+JSON.stringify(selector)+")["+at+"]";
+        const before = await evaluate(picture+'.src');
+        await evaluate(picture+'.click()');
+        await waitFor("!!document.querySelector('dialog[open] input[name=replace-image]')");
+        await pick('input[name=replace-image]','text/plain');
+        await waitFor("!!document.querySelector('dialog[open] [role=alert]')?.textContent");
+        assert.equal(await evaluate(picture+'.src'),before);
+        await pick('input[name=replace-image]','image/gif');
+        await waitFor(picture+".src!=="+JSON.stringify(before)+" && document.querySelector('dialog[open] input[name=image-alt]')?.value==='' && !document.querySelector('dialog[open] [role=alert]')");
+        assert.equal(await evaluate("document.querySelector('dialog[open] .option-image').src==="+picture+'.src'),true);
+      };
+      await swap('.ql-editor p > img[width="50%"]',0);
+      await fits();
+      await fill('input[name=image-alt]','The harbour');
+      await press('Save image');
+      await waitFor("document.querySelectorAll('.ql-editor p > img[alt=\"The harbour\"][width=\"50%\"]').length===1");
+      await swap('.ql-editor .box-gallery > img',2);
+      await evaluate("document.querySelector('dialog[open] header button').click()");
+      assert.deepEqual(await evaluate("[document.querySelectorAll('.ql-editor .box-gallery > img').length,document.querySelectorAll('.box-gallery img')[1].alt]"),[3,'Second shot']);
       await evaluate("photo(60,40,'pasted.jpg').then(file=>{const clip=new DataTransfer();clip.items.add(file);const area=document.querySelector('.ql-editor');area.focus();getSelection().selectAllChildren(area);getSelection().collapseToEnd();area.dispatchEvent(new ClipboardEvent('paste',{clipboardData:clip,bubbles:true,cancelable:true}))});1");
       await waitFor("!!document.querySelector('dialog[open] input[name=image-alt]')");
       await evaluate("document.querySelector('dialog[open] header button').click()");
@@ -875,11 +894,14 @@ try {
       await fill('select[name=section]','+new');
       await waitFor("document.activeElement?.name==='new-section'");
       await fill('input[name=new-section]','Harbour Life');
+      // A new cover drops the old one's description.
+      await pick('input[accept="image/*"]');
+      await waitFor("[...document.querySelectorAll('button')].some(button=>button.textContent==='Replace cover' && !button.disabled)");
+      await fill('.editor-details input[maxlength="300"]','Old cover');
       // The article takes its accent from the cover.
       await evaluate("(()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=80;const pen=canvas.getContext('2d');pen.fillStyle='#101214';pen.fillRect(0,0,80,80);pen.fillStyle='#1f9e8f';pen.fillRect(0,0,80,30);canvas.toBlob(blob=>{const list=new DataTransfer();list.items.add(new File([blob],'teal.png',{type:'image/png'}));const input=document.querySelector('input[accept=\"image/*\"]');input.files=list.files;input.dispatchEvent(new Event('change',{bubbles:true}))})})()");
-      await waitFor("[...document.querySelectorAll('button')].some(button=>button.textContent==='Upload cover' && !button.disabled)");
-      await press('Upload cover');
       await waitFor("/\"imageColor\":\"#[0-9a-f]{6}\"/.test(Object.values(sessionStorage).join())");
+      await waitFor("document.querySelector('.editor-details input[maxlength=\"300\"]').value===''");
       await fill('.headline-input','Harbour in pictures');
       await visibility('published');
       await submit();
@@ -899,6 +921,28 @@ try {
       assert.match(pictures.imageColor,/^#[0-9a-f]{6}$/);
       assert.ok(await evaluate("getComputedStyle(document.querySelector('.reader-page article')).getPropertyValue('--page-accent').trim().startsWith('#')"));
       assert.ok(pictures.content.includes('class="box-gallery"') && !pictures.content.includes('iframe'));
+      // Unsaved work locks the article. Clicking a picture leads to the choice instead of dead buttons.
+      const count = total=>waitFor("document.querySelectorAll('.ql-editor img').length==="+total);
+      const remove = async ()=>{
+        await evaluate("document.querySelector('.ql-editor img').click()");
+        await waitFor("!!document.querySelector('dialog[open]')");
+        await press('Remove from article');
+        await waitFor("!document.querySelector('dialog[open]')");
+      };
+      await call('Page.navigate',{url:origin+'/update-post/'+pictures._id});
+      await count(6);
+      await remove(); await count(5);
+      await waitFor("Object.keys(sessionStorage).some(key=>key.includes("+JSON.stringify(pictures._id)+"))");
+      await call('Page.navigate',{url:origin+'/update-post/'+pictures._id});
+      await waitFor("!!document.querySelector('.editor-recovery')");
+      await count(6);
+      await evaluate("document.querySelector('.ql-editor img').click()");
+      await waitFor("document.activeElement?.textContent==='Recover work'");
+      assert.equal(await evaluate("!!document.querySelector('dialog[open]')"),false);
+      await fits();
+      await press('Recover work');
+      await count(5);
+      await remove(); await count(4);
       const lesson = await request('/api/post/create',author,'POST',{title:'Notes on loops',customSlug:'loops',status:'published',
         content:'<h2>Loop</h2><p>Harbour lights</p><pre>\nfunction lamp(count) {\n  // light "them" &lt;b&gt;\n  for (let i = 0; i &lt; count; i++) console.log("on", i);\n  return true;\n}\n</pre><p><a href="https://youtu.be/dQw4w9WgXcQ">Named link</a></p>'},201);
       await call('Page.navigate',{url:origin+'/posts/loops'});
