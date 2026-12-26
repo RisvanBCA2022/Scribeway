@@ -1,6 +1,7 @@
 import express from 'express'
 import { createComment, deletecomment, editcomment, getcomments, getpostcomments, getreplies, likecomment } from '../controllers/commentController.js'
-import {verifyToken} from '../utils/verifyUser.js'
+import { dismissReports, listReports, reportComment } from '../controllers/commentReports.js'
+import {checkSuperAdmin, verifyToken} from '../utils/verifyUser.js'
 
 
 import { requestLimit } from '../utils/requestLimit.js';
@@ -15,6 +16,9 @@ router.put('/likecomment/:commentId',verifyToken,likecomment)
 router.put('/editcomment/:commentId',verifyToken,editcomment)
 router.delete('/deletecomment/:commentId',verifyToken,deletecomment)
 router.get('/getcomments',verifyToken,getcomments)
+router.get('/reports',verifyToken,checkSuperAdmin,listReports)
+router.post('/reports/:commentId/dismiss',verifyToken,checkSuperAdmin,dismissReports)
+router.post('/report/:commentId',verifyToken,requestLimit(10,60000),reportComment)
 
 
 export default router

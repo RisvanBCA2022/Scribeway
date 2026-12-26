@@ -6,11 +6,11 @@ import path from 'path';
 import { feed } from './controllers/discovery.js';
 import { formats } from '../shared/formats.js';
 import { formatPath } from '../shared/listings.js';
-import { appPage, howWeScore, listingPage, publicPage } from './controllers/publicPages.js';
-import { checkStorage, readSite, readStorage, updateSite } from './controllers/site.js';
+import { aboutPage, appPage, howWeScore, listingPage, policyPage, publicPage, subjectPage } from './controllers/publicPages.js';
+import { checkStorage, readPolicies, readSite, readStorage, updatePolicies, updateSite } from './controllers/site.js';
 import { requestLimit } from './utils/requestLimit.js';
 import { checkSuperAdmin, verifyToken } from './utils/verifyUser.js';
-import { publicationOrigin } from './utils/publication.js';
+import { formerHost, publicationOrigin } from './utils/publication.js';
 import userRoutes from './routes/user.route.js'
 import authRoutes from './routes/authRoutes.js'
 import postRoutes from './routes/postRoute.js'
@@ -37,12 +37,15 @@ app.use((req, res, next) => {
 });
 
 app.use((req, res, next) => {
+  if (['GET','HEAD'].includes(req.method) && req.hostname === formerHost() && !/^\/(api|healthz)(\/|$)/.test(req.path))
+    return res.redirect(301, publicationOrigin() + req.originalUrl);
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   if (/^\/(dashboard|create-post|update-post|sign-in|sign-up|reset-password|api)(\/|$)/.test(req.path)) {
     res.set('X-Robots-Tag', 'noindex');
     res.set('Cache-Control', 'private, no-store');
   }
+  if (/^\/(search|settings)\/?$/.test(req.path)) res.set('X-Robots-Tag', 'noindex');
   if (process.env.NODE_ENV === 'production' && req.path.startsWith('/api/') &&
       !['GET','HEAD','OPTIONS'].includes(req.method) && req.headers.origin &&
       req.headers.origin !== new URL(publicationOrigin()).origin) {
@@ -63,6 +66,8 @@ app.use('/api/post',postRoutes)
 app.use('/api/comment',commentRoutes)
 app.get('/api/site',readSite)
 app.put('/api/site',verifyToken,checkSuperAdmin,requestLimit(30,60000),updateSite)
+app.get('/api/site/policies',readPolicies)
+app.put('/api/site/policies',verifyToken,checkSuperAdmin,requestLimit(30,60000),updatePolicies)
 app.get('/api/site/images',verifyToken,checkSuperAdmin,readStorage)
 app.post('/api/site/images/test',verifyToken,checkSuperAdmin,requestLimit(6,60000),checkStorage)
 app.use('/',sitmapRoutes)
@@ -73,6 +78,9 @@ app.get('/feed.xml', feed);
 app.get('/', publicPage);
 app.get('/posts/:slug', publicPage);
 app.get('/how-we-score', howWeScore);
+app.get('/about', aboutPage);
+app.get(['/privacy','/terms'], policyPage);
+app.get('/subjects/:subject', subjectPage);
 app.get(formats.map(formatPath), listingPage);
 app.get(['/topics/:topic','/authors/:author'], listingPage);
 app.get('/projects', (req, res) => res.redirect('/'));
@@ -81,7 +89,7 @@ app.use('/assets',express.static(path.join(__dirname, '/client/dist/assets'),{im
 app.use(express.static(path.join(__dirname, '/client/dist')))
 
 app.get('*',(req,res,next)=>{
-  const routes = /^\/(?:about|settings|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+)\/?$/;
+  const routes = /^\/(?:settings|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+)\/?$/;
   appPage(routes.test(req.path) ? 200 : 404, res).catch(next);
 })
 // app.get('/', (req,res)=>{

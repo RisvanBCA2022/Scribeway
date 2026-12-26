@@ -8,7 +8,7 @@ import { ownerEmail } from '../utils/site.js';
 const id = mongoose.Schema.Types.ObjectId;
 const noticeSchema = new mongoose.Schema({
   user:{type:id,required:true},
-  kind:{type:String,enum:['waiting','request','approved','returned','reply','accepted','declined'],required:true},
+  kind:{type:String,enum:['waiting','request','approved','returned','reply','accepted','declined','report'],required:true},
   actor:id, post:id, comment:id,
   read:{type:Boolean,default:false},
   time:{type:Date,default:Date.now,expires:90*86400},

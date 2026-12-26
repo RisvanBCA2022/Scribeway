@@ -23,11 +23,11 @@ export function usePageHead(head) {
     document.title = title + ' | ' + name;
     add('link', { rel: 'canonical', href: url });
     add('meta', { name: 'description', content: description });
-    if (type === 'article') add('meta', { name: 'twitter:card', content: 'summary_large_image' });
-    for (const [key, value] of Object.entries({ type, url, title, description, image })) {
+    add('meta', { name: 'twitter:card', content: 'summary_large_image' });
+    for (const [key, value] of Object.entries({ type, site_name:name, url, title, description, image:image || new URL('/share.png', canonicalBase).href })) {
       if (value) add('meta', { property: 'og:' + key, content: value });
     }
-    add('script', { type: 'application/ld+json' }, JSON.stringify(schema));
+    if (schema) add('script', { type: 'application/ld+json' }, JSON.stringify(schema));
     return () => {
       nodes.forEach(node => node.remove());
       document.title = name;

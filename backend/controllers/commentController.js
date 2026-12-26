@@ -1,4 +1,5 @@
 import { recordActivity } from './activity.js';
+import { clearReports } from './commentReports.js';
 import { clearNotices, notify } from './notifications.js';
 import User from '../models/userModel.js';
 import { errorHandler } from "../utils/errorHandler.js";
@@ -198,6 +199,7 @@ export const deletecomment = async (req, res, next) => {
         : await Comment.findByIdAndDelete(comment._id);
       if (!removed) throw errorHandler(404,'Comment not found.');
       await clearNotices({comment:comment._id});
+      await clearReports(comment._id);
       if (comment.parentId && !await Comment.exists({parentId:comment.parentId}))
         await Comment.deleteOne({_id:comment.parentId,deleted:true});
       if (req.user.isAdmin) await recordActivity(req.user,'comment','deleted',removed._id);

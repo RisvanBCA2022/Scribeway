@@ -1,4 +1,5 @@
-import { publicSite, saveSite } from '../utils/site.js';
+import { policyText, publicSite, savePolicies, saveSite } from '../utils/site.js';
+import { cleanPolicy, policyKeys } from '../../shared/policies.js';
 import { cleanSite } from '../../shared/site.js';
 import { errorHandler } from '../utils/errorHandler.js';
 import { cloudinaryStatus, signUpload, testStorage } from '../utils/imageStorage.js';
@@ -42,5 +43,16 @@ export function startUpload(req, res, next) {
     if (publicSite().imageStorage !== 'cloudinary') return res.json({ provider:'firebase' });
     if (cloudinaryStatus().state !== 'ready') throw errorHandler(503, 'Image storage is not set up. Contact the site owner.');
     res.json({ provider:'cloudinary', ...signUpload(kind, req.user.id) });
+  } catch (error) { next(error); }
+}
+
+export const readPolicies = (req, res) => res.set('Cache-Control', 'no-cache').json(Object.fromEntries(policyKeys.map(key => [key, policyText(key)])));
+
+export async function updatePolicies(req, res, next) {
+  try {
+    try { policyKeys.forEach(key => cleanPolicy(req.body?.[key])); } catch (error) { throw errorHandler(400, error.message); }
+    await savePolicies(req.body);
+    await recordActivity(req.user, 'site', 'updated', req.user.id);
+    res.json(publicSite());
   } catch (error) { next(error); }
 }

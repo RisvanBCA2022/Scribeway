@@ -73,7 +73,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .home-lists > section:only-child { grid-column: 1 / -1; }
 .home-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 24px; }
 .home-topics h2 { font-size: 22px; }
-.home-topics .topic-list { padding-top: 0; }
+.home-topics .topic-list { flex: 1 1 280px; padding-top: 0; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; }
 .section-heading h2, .discussion-title { font-size: 30px; }
 .latest-list { border-bottom: 1px solid var(--rule); }
@@ -463,6 +463,26 @@ main:has(> .loading:only-child) { min-height: 100vh; }
   .publication-mast:has(.notice-bell) .publication-brand { font-size: 17px; }
   .publication-mast:has(.notice-bell) .mast-top { column-gap: 4px; }
 }
+/* Reports, policies, interests and subjects */
+.comment-reports { margin-bottom: 40px; }
+.comment-reports h2, .interest-picker h2, #policy-title { margin-bottom: 12px; font-size: 26px; }
+#policy-title { margin-top: 40px; }
+.policy-pages > div { display: grid; justify-items: start; gap: 8px; }
+.policy-pages > div > label { width: 100%; }
+.report-reasons { display: grid; gap: 4px; font-size: 16px; }
+.interest-picker { margin-top: 48px; padding-top: 32px; border-top: 2px solid var(--ink); scroll-margin-top: 16px; }
+.interest-picker .choice-group { margin-top: 24px; }
+.for-you { margin-top: 48px; }
+.interest-button { margin-inline-start: auto; }
+@media (max-width: 640px) { .interest-button { width: 100%; } }
+.subject-lead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px; }
+.subject-lead > div { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.subject-score { display: grid; justify-items: end; gap: 10px; font-weight: 700; }
+.subject-score strong { font: 800 clamp(64px, 9vw, 104px)/.8 var(--head); letter-spacing: -.06em; }
+.subject-group { margin-top: 32px; }
+@media (max-width: 640px) { .subject-score { justify-items: start; } }
+.subject-group > h2 { margin-bottom: 16px; font-size: 30px; }
+
 /* Placeholders. They wait a moment, so fast pages never flash them. */
 .loading-shape { animation: show-late .2s ease-out .15s both; }
 .bone { display: block; background: var(--soft-surface); }

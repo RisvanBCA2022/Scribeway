@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { SiteContext, siteLimits } from '@/lib/site';
+import PolicyPages from './PolicyPages';
 import ImageStorage from './ImageStorage';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
@@ -39,7 +40,7 @@ export default function SiteSettings() {
   }
 
   const field = (name, extra) => ({ name, value:draft[name], onChange:change, disabled:busy, ...extra });
-  return <form className="form-stack site-settings" onSubmit={save}>
+  return <><form className="form-stack site-settings" onSubmit={save}>
     <label>Site name<Input {...field('name', { required:true, maxLength:siteLimits.name })} /></label>
     <label>Short description<Textarea {...field('description', { required:true, rows:2, maxLength:siteLimits.description })} />
       <small>Used by search engines and the RSS feed.</small></label>
@@ -49,8 +50,8 @@ export default function SiteSettings() {
       <small>Shown at /how-we-score and linked from scored reviews. Leave empty to hide the page. Useful things to cover: what a 10, 7 and 5 mean, how long you play or test first, who pays for the copy, and whether scores change after updates.</small></label>
     <label>Contact email<Input {...field('contactEmail', { type:'email', maxLength:254 })} />
       <small>Shown publicly on the About page. Leave empty to hide it.</small></label>
-    <label>Privacy policy link<Input {...field('privacyUrl', { type:'url', maxLength:500, placeholder:'https://' })} /></label>
-    <label>Terms link<Input {...field('termsUrl', { type:'url', maxLength:500, placeholder:'https://' })} /></label>
+    <label>Privacy policy on another site<Input {...field('privacyUrl', { type:'url', maxLength:500, placeholder:'https://' })} /><small>Not needed if you write the page below.</small></label>
+    <label>Terms on another site<Input {...field('termsUrl', { type:'url', maxLength:500, placeholder:'https://' })} /></label>
     <label className="site-switch"><input type="checkbox" name="readership" checked={draft.readership} disabled={busy} onChange={change} />
       Count article visits for the Readership report</label>
     <ImageStorage value={draft.imageStorage} saved={site.imageStorage} disabled={busy} onChange={change} />
@@ -58,5 +59,5 @@ export default function SiteSettings() {
     {error && <p role="alert" className="field-error">{error}</p>}
     <div className="flex flex-wrap items-center gap-3"><Button disabled={busy}>{busy ? 'Saving…' : 'Save site settings'}</Button>
       <span role="status">{message}</span></div>
-  </form>;
+  </form><PolicyPages /></>;
 }

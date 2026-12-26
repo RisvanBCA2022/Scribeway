@@ -7,6 +7,7 @@ import { publishedArticles, publicationOrigin, withoutBareLinks, withoutSpoilers
 import { sections, editorialSection, sectionCategories } from '../../shared/topics.js';
 import { publicSite } from '../utils/site.js';
 import { articleFormat, formats } from '../../shared/formats.js';
+import { cleanInterests, hasInterests } from '../../shared/interests.js';
 import { errorHandler } from '../utils/errorHandler.js';
 
 const escapeXml = value => String(value).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
@@ -95,6 +96,18 @@ export function relevancePage(match, words, offset, limit) {
   ];
 }
 
+// Stories in any chosen topic or format, sent as comma-separated lists.
+function interestFilter({ topics, formats:kinds }) {
+  if (topics === undefined && kinds === undefined) return null;
+  if ([topics, kinds].some(value => value !== undefined && (typeof value !== 'string' || value.length > 1200))) throw errorHandler(400,'Invalid interests.');
+  const chosen = cleanInterests({ topics:topics?.split(','), formats:kinds?.split(',') });
+  if (!hasInterests(chosen)) throw errorHandler(400,'Choose at least one interest.');
+  return { $or:[
+    ...(chosen.topics.length ? [{ category:{ $in:chosen.topics.flatMap(sectionCategories) } }] : []),
+    ...(chosen.formats.length ? [{ format:{ $in:chosen.formats.flatMap(format => format === 'article' ? [null,'article'] : [format]) } }] : []),
+  ] };
+}
+
 export async function findCards(query) {
   const { category, searchTerm = '', sort, featured } = query;
   if ((category !== undefined && typeof category !== 'string') || typeof searchTerm !== 'string')
@@ -130,8 +143,11 @@ export async function findCards(query) {
   }
   if (category) match.category = { $in: sectionCategories(category) };
   const words = searchWords(searchTerm);
-  if (words.length) match.$and = words.map(word => ({ $or:searched.map(field =>
+  const conditions = words.map(word => ({ $or:searched.map(field =>
     ({ [field]:{ $regex:field === 'content' ? inText(word) : word, $options:'i' } })) }));
+  const chosen = interestFilter(query);
+  if (chosen) conditions.push(chosen);
+  if (conditions.length) match.$and = conditions;
   const direction = sort === 'asc' ? 1 : -1;
   const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 9));
   const offset = Math.max(0, parseInt(query.startIndex) || 0);
@@ -152,16 +168,20 @@ export async function findCards(query) {
     page = featured === 'first' ? featuredPage(match,direction,offset,limit)
       : releasePage(match,direction,offset,limit,query.after);
   }
+  return cardsFrom(page, undefined, match.userId);
+}
+
+export async function cardsFrom(stages, extra, userId) {
   const posts = await Post.aggregate([
-    ...page,
-    { $project: { title:1, slug:1, format:1, score:'$review.score', series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
+    ...stages,
+    { $project: { ...extra, title:1, slug:1, format:1, score:'$review.score', series:1, userId:1, image:1, imageAlt:1, description:1, category:1, publishedAt:1, createdAt:1,
       snippet: { $substrCP: ['$content', 0, 6000] } } }
   ]);
   const ids = posts.map(p => p.userId).filter(id => /^[a-f0-9]{24}$/i.test(id));
-  const authors = await User.find({ _id: { $in: ids } }).select(match.userId ? 'username bio profilePicture' : 'username').lean();
+  const authors = await User.find({ _id: { $in: ids } }).select(userId ? 'username bio profilePicture' : 'username').lean();
   const names = new Map(authors.map(author => [String(author._id), author.username]));
   // Only return a public profile when this page contains that author's live work.
-  const author = match.userId && authors.find(item => String(item._id) === match.userId);
+  const author = userId && authors.find(item => String(item._id) === userId);
   return { ...(author && {author}), posts: posts.map(({ userId, snippet:raw, ...card }) => { const snippet = withoutBareLinks(withoutSpoilers(raw)); return {
     ...card, byline: names.get(userId) || publicSite().name, excerpt: firstText(snippet).slice(0, 300)
   }; }) };

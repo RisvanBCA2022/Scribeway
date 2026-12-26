@@ -31,6 +31,7 @@ export default function Sidebar({ owner, creator, tab }) {
     function refresh() {
       count('review','/api/post/workspace?visibility=pending&limit=1','totalPosts');
       count('requests','/api/user/write-requests','total');
+      count('comments','/api/comment/reports','total');
     }
     refresh();
     window.addEventListener('scribeway:queues',refresh);

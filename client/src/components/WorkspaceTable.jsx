@@ -42,7 +42,7 @@ export default function WorkspaceTable({ type, queue }) {
   },[endpoint,type,offset,retry,visibility]);
   async function toggleCreator(row) {
     const approved = row.role !== 'creator';
-    if (!window.confirm((approved ? 'Grant' : 'Revoke')+' publishing access for '+row.username+'?')) return;
+    if (!window.confirm((approved ? 'Grant' : 'Revoke')+' publishing access for '+row.username+'?'+(approved ? '' : ' Their scheduled posts will become drafts. Published posts stay up.'))) return;
     try {
       const response=await fetch('/api/user/creator/'+row._id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({approved})});
       if(!response.ok) throw Error();
@@ -51,7 +51,7 @@ export default function WorkspaceTable({ type, queue }) {
   }
   async function toggleReview(row) {
     const direct = !row.canPublish;
-    if (!window.confirm(direct ? 'Let '+row.username+' publish without review?' : 'Review posts by '+row.username+' before they go live? Posts already scheduled will still go out.')) return;
+    if (!window.confirm(direct ? 'Let '+row.username+' publish without review?' : 'Review posts by '+row.username+' before they go live? Their scheduled posts will move to your review queue.')) return;
     try {
       const response=await fetch('/api/user/creator/'+row._id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({approved:true,direct})});
       if(!response.ok) throw Error();

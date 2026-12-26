@@ -31,4 +31,16 @@ export const cleanArticle = html => sanitizeHtml(html, {
   allowedSchemes: ['https', 'http', 'mailto'], allowProtocolRelative: false,
 });
 
-export const publicationOrigin = () => process.env.RENDER_EXTERNAL_URL || 'https://scribeway.onrender.com';
+// SITE_URL is the site's own domain. Render sets the other one by itself.
+export const publicationOrigin = () => {
+  const own = process.env.SITE_URL?.trim();
+  if (own && URL.canParse(own) && /^https?:/.test(own)) return new URL(own).origin;
+  return process.env.RENDER_EXTERNAL_URL || 'https://scribeway.onrender.com';
+};
+// The old host, once the site has moved to its own domain.
+export function formerHost() {
+  const old = process.env.RENDER_EXTERNAL_URL;
+  if (!process.env.SITE_URL || !old || !URL.canParse(old)) return null;
+  const host = new URL(old).hostname;
+  return host === new URL(publicationOrigin()).hostname ? null : host;
+}

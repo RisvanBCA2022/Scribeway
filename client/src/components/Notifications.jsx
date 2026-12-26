@@ -13,6 +13,7 @@ function describe(item) {
     case 'approved': return { text:(quoted(item) || 'Your post') + ' was approved', to:page || editor };
     case 'returned': return { text:(quoted(item) || 'Your post') + ' was sent back with a note', to:editor };
     case 'reply': return { text:who(item) + ' replied to your comment' + (item.title ? ' on ' + quoted(item) : ''), to:page && page + '#discussion' };
+    case 'report': return { text:'A comment was reported' + (item.title ? ' on ' + quoted(item) : ''), to:'/dashboard?tab=comments' };
     case 'accepted': return { text:'You can now write here. Start your first article.', to:'/create-post' };
     default: return { text:'Your request to write was not accepted this time', to:'/dashboard?tab=write' };
   }

@@ -7,7 +7,7 @@ const actions = {
   created:'Created draft', published:'Published article', scheduled:'Scheduled publication',
   archived:'Archived article', unpublished:'Moved to draft', updated:'Edited article',
   granted:'Granted access', revoked:'Revoked access', edited:'Edited comment',
-  submitted:'Submitted for review', returned:'Sent back', trusted:'Allowed direct publishing', reviewed:'Required review', declined:'Declined write request'
+  submitted:'Submitted for review', returned:'Sent back', trusted:'Allowed direct publishing', reviewed:'Required review', declined:'Declined write request', kept:'Kept reported comment'
 };
 
 export default function ActivityLog() {

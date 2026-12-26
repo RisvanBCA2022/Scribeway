@@ -7,7 +7,7 @@ const activitySchema = new mongoose.Schema({
   actor:{type:mongoose.Schema.Types.ObjectId,required:true},
   target:{type:mongoose.Schema.Types.ObjectId,required:true},
   kind:{type:String,enum:['article','creator','comment','site'],required:true},
-  action:{type:String,enum:['created','published','scheduled','archived','unpublished','updated','deleted','granted','revoked','edited','submitted','returned','trusted','reviewed','declined'],required:true},
+  action:{type:String,enum:['created','published','scheduled','archived','unpublished','updated','deleted','granted','revoked','edited','submitted','returned','trusted','reviewed','declined','kept'],required:true},
   time:{type:Date,default:Date.now,expires:90*86400}
 },{versionKey:false});
 activitySchema.index({kind:1,_id:-1});

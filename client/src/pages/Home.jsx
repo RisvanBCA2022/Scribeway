@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import ForYou from '@/components/ForYou';
+import { InterestButton } from '@/components/InterestPicker';
 import ContinueGuides from '@/components/ContinueGuides';
 import StoryTile from '@/components/StoryTile';
 import { articlePath, displayDate } from '@/lib/article';
@@ -61,7 +63,9 @@ export default function Home() {
           {topics.length > 0 && <nav className="home-topics" aria-labelledby="topics-heading">
             <h2 id="topics-heading">Topics</h2>
             <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={topicPath(topic)}>{topicName(topic)}</Link></li>)}</ul>
+            <InterestButton />
           </nav>}
+          <ForYou shown={[lead, ...side].map(post => post._id)} />
           <div className="home-lists">
             {latest.length > 0 && <section aria-labelledby="latest-heading">
               <div className="section-heading"><h2 id="latest-heading">Latest</h2><Link className="text-action" to="/search">Browse everything <ArrowRight size={16} aria-hidden="true" /></Link></div>

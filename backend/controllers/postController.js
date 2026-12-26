@@ -56,6 +56,10 @@ function articleFields(body = {}) {
 const reviewRequired = () => errorHandler(403,'Your posts are reviewed before they go live. Submit this one for review.');
 const isPublic = status => status === 'published' || status === 'scheduled';
 
+// Scheduled posts go public by themselves, so a writer losing direct publishing must not leave any behind.
+export const holdUpcoming = (userId,status) => Post.updateMany(
+  {userId,status:'scheduled',$expr:{$gt:['$publishedAt','$$NOW']}},{$set:{status,publishedAt:null}});
+
 export const createpost = async (req, res, next) => {
   if (req.user.role === 'user') {
     return next(errorHandler(403, "You are not allowed to create a post"));

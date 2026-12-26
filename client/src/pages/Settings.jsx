@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useSite } from '@/lib/site';
+import InterestPicker from '@/components/InterestPicker';
 import { preferenceOptions, usePreferences } from '@/lib/preferences';
 
 const groups = [
@@ -44,5 +45,6 @@ export default function Settings() {
         </div>
       </section>
     </div>
+    <InterestPicker />
   </main>;
 }

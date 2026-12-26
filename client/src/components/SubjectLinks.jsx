@@ -1,7 +1,7 @@
 import T from 'prop-types';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatPlural } from '@/lib/formats';
+import { subjectPath } from '../../../shared/subjects.js';
 
 // Points from a review to the guides about the same game, and the other way.
 export default function SubjectLinks({ subject, slug }) {
@@ -19,8 +19,7 @@ export default function SubjectLinks({ subject, slug }) {
   const format = formats.size === 1 ? stories[0].format || 'article' : null;
   return <aside className="subject-links" data-format={format || 'guide'}>
     <div><h2>More on {subject}</h2><p>{stories.slice(0,3).map(story => story.title).join(' · ')}</p></div>
-    <Link className="subject-action" to={'/search?' + new URLSearchParams({subject,...(format && {format})})}>
-      {format ? 'Open the ' + formatPlural(format).toLowerCase() : 'See all posts'}</Link>
+    <Link className="subject-action" to={subjectPath(subject) || '/search?' + new URLSearchParams({subject})}>See all posts</Link>
   </aside>;
 }
 

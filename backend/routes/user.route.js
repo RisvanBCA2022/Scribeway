@@ -4,12 +4,14 @@ import { deleteuser, getuser, getusers, signout, test, updateUser } from '../con
 import {checkRole, checkSuperAdmin, verifyToken} from '../utils/verifyUser.js'
 
 import User from '../models/userModel.js';
+import { holdUpcoming } from '../controllers/postController.js';
 import { ownerEmail } from '../utils/site.js';
 import { readingList, changeBookmark } from '../controllers/readingList.js';
 import { readPreferences, savePreferences } from '../controllers/preferences.js';
 import { listProgress, readProgress, saveProgress } from '../controllers/progress.js';
 import { askToWrite, declineRequest, listRequests, withdrawRequest } from '../controllers/writeRequests.js';
 import { clearNotices, countNotices, listNotices, notify, readNotices } from '../controllers/notifications.js';
+import { readInterests, saveInterests } from '../controllers/interests.js';
 import { requestLimit } from '../utils/requestLimit.js';
 const router = express.Router()
 const bookmarkLimit = requestLimit(90,60000);
@@ -18,6 +20,8 @@ router.put('/reading-list/:postId',verifyToken,bookmarkLimit,changeBookmark);
 router.delete('/reading-list/:postId',verifyToken,bookmarkLimit,changeBookmark);
 router.get('/preferences',verifyToken,readPreferences);
 router.put('/preferences',verifyToken,requestLimit(60,60000),savePreferences);
+router.get('/interests',verifyToken,readInterests);
+router.put('/interests',verifyToken,requestLimit(60,60000),saveInterests);
 router.get('/progress',verifyToken,listProgress);
 router.get('/progress/:postId',verifyToken,readProgress);
 router.put('/progress/:postId',verifyToken,requestLimit(120,60000),saveProgress);
@@ -45,7 +49,11 @@ router.put('/creator/:userId',verifyToken,checkRole('admin'),async (req,res,next
     }
     const target = changed || await User.findOne(account);
     if (!target) return res.status(404).json({message:'Account unavailable.'});
+    // Runs on every revoke, so repeating one that failed here finishes the job.
+    if (!approved) await holdUpcoming(target.id,'draft');
     if (!changed && approved && direct !== undefined && (target.reviewPosts !== true) !== direct) {
+      // Before the switch, so a failure leaves the choice available to repeat.
+      if (!direct) await holdUpcoming(target.id,'pending');
       const switched = await User.findOneAndUpdate({...account,creatorApproved:true},{$set:{reviewPosts:!direct}},{returnDocument:'after'});
       if (!switched) return res.status(409).json({message:'Access changed. Reload the list.'});
       target.reviewPosts = switched.reviewPosts;

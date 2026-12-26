@@ -3,6 +3,8 @@ import { BrowserRouter,Routes,Route,Navigate } from "react-router-dom"
 import Home from "./pages/Home"
 import About from "./pages/About"
 import HowWeScore from "./pages/HowWeScore"
+import Policy from './pages/Policy'
+import Subject from './pages/Subject'
 const Signin = lazy(() => import("./pages/Signin"))
 const PasswordRecovery = lazy(() => import('./pages/PasswordRecovery'))
 const Signup = lazy(() => import("./pages/Signup"))
@@ -62,6 +64,9 @@ function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<About />} />
+      <Route path="/privacy" element={<Policy key="privacy" page="privacy" />} />
+      <Route path="/terms" element={<Policy key="terms" page="terms" />} />
+      <Route path="/subjects/:subject" element={<Subject />} />
       <Route path="/how-we-score" element={<HowWeScore />} />
       <Route element={<RouteBlock />}>
       <Route path="/sign-in" element={<Signin />} />

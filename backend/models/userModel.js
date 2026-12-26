@@ -2,12 +2,15 @@ import mongoose from "mongoose";
 
 const preferencesSchema = new mongoose.Schema({ theme:String, font:String, size:Number, width:String }, { _id:false });
 
+const interestsSchema = new mongoose.Schema({ topics:[String], formats:[String] }, { _id:false });
+
 const writeRequestSchema = new mongoose.Schema({ message:{type:String,maxlength:500}, askedAt:Date, declinedAt:Date }, { _id:false });
 
 const userSchema = new mongoose.Schema({
     bio: { type:String, trim:true, maxlength:300 },
     bookmarks: { type:[mongoose.Schema.Types.ObjectId], select:false, default:undefined },
     preferences: { type:preferencesSchema, select:false },
+    interests: { type:interestsSchema, select:false },
     username:{
         type:String,
         required:true,

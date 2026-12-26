@@ -6,6 +6,7 @@ import { displayDate } from '@/lib/article';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import CommentForm from './CommentForm';
 import ConfirmRemoval from './ConfirmRemoval';
+import ReportComment from './ReportComment';
 
 export default function Comment({ comment, onLike, onReply, onEdit, onDelete, onSignIn }) {
   const currentUser = useSelector(state => state.user.currentUser);
@@ -14,6 +15,8 @@ export default function Comment({ comment, onLike, onReply, onEdit, onDelete, on
   const [editing, setEditing] = useState(false);
   const [replying, setReplying] = useState(false);
   const [reacting,setReacting] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reported, setReported] = useState(false);
   const replyButton = useRef(null);
   const liked = Boolean(currentUser && comment.likes?.includes(currentUser._id));
 
@@ -53,6 +56,9 @@ export default function Comment({ comment, onLike, onReply, onEdit, onDelete, on
           {comment.numberOfLikes > 0 && <span className="text-muted-foreground">{comment.numberOfLikes} {comment.numberOfLikes === 1 ? 'like' : 'likes'}</span>}
           <button type="button" className="text-action" ref={replyButton} aria-label={'Reply to ' + name} aria-expanded={replying}
             onClick={() => currentUser ? setReplying(value => !value) : onSignIn()}>Reply</button>
+          {currentUser && !currentUser.isAdmin && currentUser._id !== comment.userId && (reported ? <span role="status" className="text-muted-foreground">Reported. Thank you.</span>
+            : <button type="button" className="text-action" aria-label={'Report ' + name + '’s comment'} onClick={() => setReporting(true)}>Report</button>)}
+          {reporting && <ReportComment id={comment._id} name={name} onClose={() => setReporting(false)} onReported={() => { setReporting(false); setReported(true); }} />}
           {currentUser?._id === comment.userId && <>
             <button type="button" className="text-action" onClick={() => setEditing(true)}>Edit</button>
             <ConfirmRemoval entity="comment" name={comment.content.length > 80 ? comment.content.slice(0,80) + '…' : comment.content} endpoint={'/api/comment/deletecomment/' + comment._id} onRemoved={onDelete} />

@@ -8,7 +8,11 @@ import { readFile } from 'node:fs/promises';
 import Post from '../models/postModel.js';
 import User from '../models/userModel.js';
 import { cleanArticle, withoutBareLinks, withoutSpoilers, publicationOrigin, publishedArticles } from '../utils/publication.js';
-import { publicSite } from '../utils/site.js';
+import { policyText, publicSite } from '../utils/site.js';
+import { policyBlocks, policyTitles } from '../../shared/policies.js';
+import { subjectDetails, subjectPath, subjectSchema } from '../../shared/subjects.js';
+import { reviewKindType } from '../../shared/review.js';
+import { findSubject } from './subjects.js';
 import { scoringPage } from '../../shared/site.js';
 import { enabled as readershipEnabled } from './readership.js';
 import sanitizeHtml from 'sanitize-html';
@@ -34,6 +38,15 @@ async function readTemplate() {
   return html.replace(/(type="application\/rss\+xml" title=")[^"]*/, (_, start) => start + escape(site.name))
     .replace('</head>', () => '<script type="application/json" id="site-settings">' + safeJson(site) + '</script></head>');
 }
+// Description, address and link preview for one page. Pages without a picture share the site's.
+function pageMeta({ title, description, path, type = 'website', image, schema }) {
+  const url = new URL(path, publicationOrigin()).href;
+  return '<meta name="description" content="' + escape(description) + '"><link rel="canonical" href="' + escape(url) + '">' +
+    Object.entries({ 'og:type':type, 'og:site_name':publicSite().name, 'og:title':title, 'og:description':description, 'og:url':url,
+      'og:image':image || publicationOrigin() + '/share.png' }).map(([key, content]) => '<meta property="' + key + '" content="' + escape(content) + '">').join('') +
+    '<meta name="twitter:card" content="summary_large_image">' + (schema ? '<script type="application/ld+json">' + safeJson(schema) + '</script>' : '');
+}
+const shortText = text => { const line = text.replace(/^## .*$/gm, ' ').replace(/\s+/g, ' ').trim(); return line.length > 160 ? line.slice(0, 157).trimEnd() + '...' : line; };
 const pageTitle = title => title + ' | ' + publicSite().name;
 // Screens drawn entirely in the browser.
 export async function appPage(status, res) {
@@ -48,12 +61,8 @@ export async function howWeScore(req, res, next) {
   try {
     const page = scoringPage(publicSite());
     if (!page) return await appPage(404, res);
-    const url = publicationOrigin() + page.path;
-    const meta = '<meta name="description" content="' + escape(page.description) + '"><link rel="canonical" href="' + escape(url) + '">' +
-      Object.entries({ 'og:type':'website', 'og:title':page.title, 'og:description':page.description, 'og:url':url })
-        .map(([key, content]) => '<meta property="' + key + '" content="' + escape(content) + '">').join('');
     res.set('Cache-Control', 'no-cache');
-    res.send(renderShell(await readTemplate(), pageTitle(page.title), meta,
+    res.send(renderShell(await readTemplate(), pageTitle(page.title), pageMeta(page),
       '<main class="publication-about"><h1>' + escape(page.title) + '</h1><p class="whitespace-pre-line">' + escape(publicSite().scoring) + '</p></main>'));
   } catch (error) { next(error); }
 }
@@ -84,10 +93,7 @@ export async function listingPage(req, res, next) {
     const nextPage = more && '?after=' + new Date(last.publishedAt || last.createdAt).getTime() + '-' + last._id;
     const details = listingDetails(kind, value, author, publicSite().name);
     const url = new URL(details.path + (after ? '?after=' + after : ''), publicationOrigin()).href;
-    const meta = '<meta name="description" content="' + escape(details.description) + '"><link rel="canonical" href="' + escape(url) + '">' +
-      Object.entries({ 'og:type':kind === 'author' ? 'profile' : 'website', 'og:title':details.title, 'og:description':details.description, 'og:url':url })
-        .map(([key, content]) => '<meta property="' + key + '" content="' + escape(content) + '">').join('') +
-      '<script type="application/ld+json">' + safeJson(listingSchema(kind, details, url, author)) + '</script>';
+    const meta = pageMeta({ ...details, path:url, type:kind === 'author' ? 'profile' : 'website', schema:listingSchema(kind, details, url, author) });
     res.send(renderShell(template, pageTitle(details.title), meta,
       '<main class="utility-page"><a href="/">' + escape(publicSite().name) + '</a><h1>' + escape(details.title) + '</h1><p>' + escape(details.description) + '</p><ul>' +
       shown.map(post => '<li><h2>' + link(articlePath(post.slug), post.title) + '</h2><p>' + escape(post.description || post.excerpt) + '</p></li>').join('') +
@@ -106,7 +112,8 @@ export async function publicPage(req, res, next) {
       // Only the first story shows its summary on the home page.
       const seed = posts.map(({ excerpt, description, ...post }, index) => index ? post : { ...post, excerpt, description });
       const links = posts.slice(0, pageSize).map(post => '<li><a href="' + articlePath(post.slug) + '">' + escape(post.title) + '</a></li>').join('');
-      return res.send(renderShell(template, publicSite().name, '<meta name="description" content="' + escape(publicSite().description) + '"><link rel="canonical" href="' + escape(origin) + '/">',
+      return res.send(renderShell(template, publicSite().name, pageMeta({ title:publicSite().name, description:publicSite().description, path:'/', image:/^https:/.test(posts[0]?.image) ? posts[0].image : undefined,
+        schema:{ '@context':'https://schema.org', '@type':'WebSite', name:publicSite().name, url:origin + '/', description:publicSite().description } }),
         '<main><h1>' + escape(publicSite().name) + '</h1><ul>' + links + '</ul></main><script type="application/json" id="initial-home">' + safeJson(seed) + '</script>'));
     }
     const post = await Post.findOne({ slug, ...publishedArticles }).lean();
@@ -119,7 +126,7 @@ export async function publicPage(req, res, next) {
     const url = new URL(articlePath(slug), origin).href;
     const schema = articleSchema(post, url, author?.username, publicSite().name);
     const meta = '<meta name="description" content="' + escape(description) + '"><link rel="canonical" href="' + escape(url) + '">' +
-      Object.entries({ 'og:type': 'article', 'og:title': title, 'og:description': description, 'og:url': url, 'og:image': post.image })
+      Object.entries({ 'og:type': 'article', 'og:site_name': publicSite().name, 'og:title': title, 'og:description': description, 'og:url': url, 'og:image': post.image || origin + '/share.png' })
         .map(([key, value]) => '<meta property="' + key + '" content="' + escape(value) + '">').join('') +
       '<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">' +
       JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>';
@@ -131,7 +138,47 @@ export async function publicPage(req, res, next) {
     const initial = '<script type="application/json" id="initial-article">' + JSON.stringify(seed).replaceAll('<', '\\u003c') + '</script>';
     res.send(renderShell(template, pageTitle(title), meta,
       '<main class="mx-auto max-w-2xl p-3"><a href="/">' + escape(publicSite().name) + '</a><article><h1>' + escape(post.title) +
-      '</h1><p>' + (author ? link(authorPath(byline), byline) : escape(byline)) + ' ' + link(formatPath(post.format), formatPlural(post.format)) + ' ' +
+      '</h1><p>' + (author ? link(authorPath(byline), byline) : escape(byline)) + ' ' + (subjectPath(post.subject) ? link(subjectPath(post.subject), post.subject) + ' ' : '') + link(formatPath(post.format), formatPlural(post.format)) + ' ' +
       link(topicPath(post.category || 'uncategorized'), topicName(post.category)) + '</p><div class="post-content">' + body + '</div>' + seriesNav + '</article></main>' + initial));
   } catch (err) { next(err); }
+}
+
+export async function aboutPage(req, res, next) {
+  try {
+    const { name, about } = publicSite();
+    res.set('Cache-Control', 'no-cache').send(renderShell(await readTemplate(), pageTitle('About'), pageMeta({ title:'About ' + name, description:shortText(about), path:'/about' }),
+      '<main class="publication-about"><h1>About ' + escape(name) + '</h1><p class="whitespace-pre-line">' + escape(about) + '</p></main>'));
+  } catch (error) { next(error); }
+}
+
+export async function policyPage(req, res, next) {
+  try {
+    const key = req.path.replace(/\//g, '');
+    const text = policyText(key);
+    if (!text) return await appPage(404, res);
+    const title = policyTitles[key];
+    res.set('Cache-Control', 'no-cache').send(renderShell(await readTemplate(), pageTitle(title), pageMeta({ title, description:shortText(text), path:'/' + key }),
+      '<main class="publication-about"><h1>' + title + '</h1>' + policyBlocks(text).map(({ heading, text:body }) => heading ? '<h2>' + escape(heading) + '</h2>'
+        : '<p class="whitespace-pre-line">' + escape(body) + '</p>').join('') + '</main><script type="application/json" id="initial-policy">' + safeJson({ key, text }) + '</script>'));
+  } catch (error) { next(error); }
+}
+
+export async function subjectPage(req, res, next) {
+  try {
+    const subject = await findSubject(req.params.subject);
+    const template = await readTemplate();
+    res.set('Cache-Control', 'no-cache');
+    if (!subject) return res.status(404).send(renderShell(template, pageTitle('Page unavailable'), '<meta name="robots" content="noindex">',
+      '<main><h1>No stories here</h1><a href="/">Browse articles</a></main>'));
+    if (req.params.subject !== subject.slug) return res.redirect(301, subjectPath(subject.name));
+    // One post says everything this page would.
+    if (subject.posts.length < 2) res.set('X-Robots-Tag', 'noindex, follow');
+    const details = subjectDetails(subject, publicSite().name);
+    const image = subject.posts.find(post => /^https:/.test(post.image))?.image;
+    const url = new URL(details.path, publicationOrigin()).href;
+    res.send(renderShell(template, pageTitle(details.title), pageMeta({ ...details, image, schema:subjectSchema(subject, reviewKindType(subject.kind), details, url) }),
+      '<main class="utility-page"><a href="/">' + escape(publicSite().name) + '</a><h1>' + escape(subject.name) + '</h1><p>' + escape(details.description) + '</p><ul>' +
+      subject.posts.map(post => '<li><h2>' + link(articlePath(post.slug), post.title) + '</h2><p>' + escape(post.description || post.excerpt) + '</p></li>').join('') +
+      '</ul></main><script type="application/json" id="initial-subject">' + safeJson(subject) + '</script>'));
+  } catch (error) { next(error); }
 }
