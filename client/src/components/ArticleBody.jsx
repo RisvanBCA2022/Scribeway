@@ -8,7 +8,7 @@ import { articleShape } from '@/lib/articleShape';
 import { useChecklist } from '@/lib/progress';
 import ImageViewer from './ImageViewer';
 
-export default function ArticleBody({ post, sideOutline = false }) {
+export default function ArticleBody({ post, sideOutline = false, preview = false }) {
   const account = useSelector(state => state.user.currentUser?._id);
   const [message, setMessage] = useState('');
   const body = useRef(null);
@@ -89,7 +89,8 @@ export default function ArticleBody({ post, sideOutline = false }) {
     <div className="reader-text">
       <p role="status" className={message ? 'reading-column' : 'sr-only'}>{message}</p>
       <div ref={body} className="post-content reading-column" onClick={act} dangerouslySetInnerHTML={markup}/>
-      {items.length > 0 && <div className="reading-column checklist-note">
+      {items.length > 0 && preview && <p className="reading-column checklist-note">Readers can save their ticks after you publish.</p>}
+      {items.length > 0 && !preview && <div className="reading-column checklist-note">
         <p role="status">{failed ? 'Your ticks are saved in this browser. Your account copy did not save, so it will be sent next time.' :
           account ? 'Ticks save to your account.' : 'Ticks save in this browser.'}</p>
         {!account && <p><Link to="/sign-in" state={{returnTo:articlePath(post.slug)}}>Sign in</Link> to keep them on every device.</p>}
@@ -101,4 +102,4 @@ export default function ArticleBody({ post, sideOutline = false }) {
   </>;
 }
 
-ArticleBody.propTypes = { post:articleShape.isRequired, sideOutline:T.bool };
+ArticleBody.propTypes = { post:articleShape.isRequired, sideOutline:T.bool, preview:T.bool };

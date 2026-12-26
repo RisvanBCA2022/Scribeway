@@ -2,17 +2,14 @@ import { articleMetadata, articleSchema } from '../../../shared/articleMetadata'
 import T from 'prop-types';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { coverColors } from '@/lib/coverColor';
-import ArticleBody from '@/components/ArticleBody';
+import ArticleLayout from '@/components/ArticleLayout';
 import CommentSection from '@/components/CommentSection';
-import ReviewPanel, { ReviewFacts } from '@/components/ReviewPanel';
 import SubjectLinks from '@/components/SubjectLinks';
 import PostCard from '@/components/PostCard';
 import { useSite } from '@/lib/site';
 import { canonicalBase, usePageHead } from '@/lib/usePageHead';
 import { useReadership } from '@/lib/useReadership';
 import ReaderTools from '@/components/ReaderTools';
-import ReaderHeading from '@/components/ReaderHeading';
 import { articlePath, articleText, openText } from '@/lib/article';
 import Loading from '@/components/Loading';
 
@@ -93,20 +90,9 @@ function ArticleReader({ slug }) {
     <Link className="story-link" to="/search">Browse stories</Link>
   </main>;
 
-  const review = post.format === 'review' && post.review;
   return (
     <main id="main-content" tabIndex={-1} className="reader-page">
-      <article style={coverColors(post.imageColor) || undefined} data-side={review ? 'review' : ['guide','list'].includes(post.format) ? 'guide' : undefined}>
-        <ReaderHeading post={post} />
-        <ReaderTools post={post}/>
-        {post.imageCredit && <p className="cover-credit">{post.imageCredit}</p>}
-        <div className="reader-columns">
-          {review && <ReviewPanel review={review} />}
-          {review ? <div className="reader-main"><ArticleBody post={post} /></div> : <ArticleBody post={post} sideOutline={['guide','list'].includes(post.format)} />}
-          {review && <ReviewFacts review={review} />}
-        </div>
-        {post.tags?.length > 0 && <nav className="reading-column filter-list" aria-label="Article tags">{post.tags.map(tag=><Link key={tag} className="filter-chip" to={'/search?tag='+encodeURIComponent(tag)}>{tag}</Link>)}</nav>}
-      </article>
+      <ArticleLayout post={post} tools={<ReaderTools post={post}/>} />
       {post.subject && <SubjectLinks subject={post.subject} slug={post.slug} />}
       {post.series && <nav className="reading-column series-nav" aria-label="Article series">
         <Link className="story-link" to={'/search?'+new URLSearchParams({author:post.userId,series:post.series.name})}>All parts of {post.series.name}</Link>

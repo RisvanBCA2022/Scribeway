@@ -41,7 +41,7 @@ app.use((req, res, next) => {
     return res.redirect(301, publicationOrigin() + req.originalUrl);
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  if (/^\/(dashboard|create-post|update-post|sign-in|sign-up|reset-password|api)(\/|$)/.test(req.path)) {
+  if (/^\/(dashboard|create-post|update-post|preview|sign-in|sign-up|reset-password|api)(\/|$)/.test(req.path)) {
     res.set('X-Robots-Tag', 'noindex');
     res.set('Cache-Control', 'private, no-store');
   }
@@ -89,7 +89,7 @@ app.use('/assets',express.static(path.join(__dirname, '/client/dist/assets'),{im
 app.use(express.static(path.join(__dirname, '/client/dist')))
 
 app.get('*',(req,res,next)=>{
-  const routes = /^\/(?:settings|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+)\/?$/;
+  const routes = /^\/(?:settings|search|sign-in|sign-up|reset-password|dashboard|create-post|update-post\/[^/]+|preview\/[^/]+)\/?$/;
   appPage(routes.test(req.path) ? 200 : 404, res).catch(next);
 })
 // app.get('/', (req,res)=>{

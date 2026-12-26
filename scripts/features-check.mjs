@@ -433,6 +433,7 @@ try {
   await request('/api/post/deletepost/'+guide._id+'/'+author.user.id,author,'DELETE');
   assert.deepEqual((await request(ticks,reader)).done,[]);
   console.log('Passed review markup, spoiler-free excerpts, concurrent ticks and progress privacy.');
+  const outsider = await account('outsider',true), visitor = await account('visitor',false);
   // A tab opened before a release asks for a page file that the release removed.
   let missing = 1, pageRequests = 0;
   const released = createServer((req,res)=>{
@@ -943,6 +944,43 @@ try {
       await press('Recover work');
       await count(5);
       await remove(); await count(4);
+      // The full page preview shows private edits to the author and the owner only, and records nothing.
+      const secret = await request('/api/post/create',author,'POST',{title:'Quiet harbour',customSlug:'quiet-harbour',status:'draft',format:'review',subject:'Harbour',
+        review:{kind:'game',score:8.4,verdict:'Calm'},content:'<h2>First</h2><p onclick="steal()">Draft words</p><p>https://youtu.be/dQw4w9WgXcQ</p><ul><li data-list="unchecked"><strong>Lamp</strong> light it</li></ul>'},201);
+      const hidden = '/api/post/workspace?view=preview&postId='+secret._id;
+      await request(hidden,null,'GET',null,401);
+      const shown = (await request(hidden,boss)).posts[0];
+      assert.equal(shown.byline,author.user.username);
+      assert.ok(shown.content.includes('Draft words') && !shown.content.includes('steal'));
+      assert.deepEqual((await request(hidden,outsider)).posts,[]);
+      await request(hidden,visitor,'GET',null,403);
+      const page = await fetch(origin+'/preview/'+secret._id);
+      assert.deepEqual([page.status,page.headers.get('x-robots-tag'),page.headers.get('cache-control')],[200,'noindex','private, no-store']);
+      assert.ok(!(await page.text()).includes('Quiet harbour'));
+      await request('/posts/quiet-harbour',null,'GET',null,404);
+      await call('Page.navigate',{url:origin+'/update-post/'+secret._id});
+      await waitFor("document.querySelector('.full-preview a')?.getAttribute('href')==="+JSON.stringify('/preview/'+secret._id));
+      await call('Page.navigate',{url:origin+'/preview/'+secret._id});
+      await waitFor("document.querySelector('.reader-lead h1')?.textContent==='Quiet harbour' && document.title==='Preview: Quiet harbour'");
+      await waitFor("document.querySelector('.preview-bar').textContent.includes('Readers can’t see this.') && document.querySelector('.reader-lead .score-ring')?.textContent==='8.4 out of 10' && !!document.querySelector('.video-play')");
+      assert.equal(await evaluate("document.querySelectorAll('.discussion, .reader-tools button').length"),0);
+      await fits();
+      await evaluate("document.querySelector('input[data-check]').click()");
+      assert.equal(await evaluate("Object.entries(localStorage).some(([key,value])=>key.startsWith('scribeway-progress') && value.includes('Quiet'))"),false);
+      // A save in the editor's tab appears when the writer comes back.
+      await request('/api/post/updatepost/'+secret._id+'/'+author.user.id,author,'PUT',{...secret,title:'Quiet harbour at night'});
+      await evaluate("window.dispatchEvent(new Event('focus'))");
+      await waitFor("document.querySelector('.reader-lead h1').textContent==='Quiet harbour at night'");
+      // Private edits to a live article show here while readers keep the old text.
+      const live = (await request('/api/post/workspace?postId='+pictures._id,author)).posts[0];
+      await request('/api/post/updatepost/'+pictures._id+'/'+author.user.id,author,'PUT',{...live,title:'Harbour, edited',intent:'saveWorkingCopy'});
+      await call('Page.navigate',{url:origin+'/preview/'+pictures._id});
+      await waitFor("document.querySelector('.reader-lead h1')?.textContent==='Harbour, edited' && document.querySelector('.preview-bar').textContent.includes('Readers still see the live version.')");
+      assert.equal((await request('/api/post/getposts?slug=harbour-in-pictures')).posts[0].title,'Harbour in pictures');
+      await call('Page.navigate',{url:origin+'/dashboard?tab=posts'});
+      await waitFor("document.querySelectorAll('.row-actions a[href^=\"/preview/\"]').length>=2");
+      await request('/api/post/deletepost/'+secret._id+'/'+boss.user.id,boss,'DELETE');
+      console.log('Passed the private full page preview for drafts and edits.');
       const lesson = await request('/api/post/create',author,'POST',{title:'Notes on loops',customSlug:'loops',status:'published',
         content:'<h2>Loop</h2><p>Harbour lights</p><pre>\nfunction lamp(count) {\n  // light "them" &lt;b&gt;\n  for (let i = 0; i &lt; count; i++) console.log("on", i);\n  return true;\n}\n</pre><p><a href="https://youtu.be/dQw4w9WgXcQ">Named link</a></p>'},201);
       await call('Page.navigate',{url:origin+'/posts/loops'});
