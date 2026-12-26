@@ -5,10 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="G49Nk2Nds6yT-NLUAXiSTHkNAxamMZBSC354_rndn18" />
     <meta name="description" content="Explore insightful articles on various topics at Scribeway - your go-to destination for quality blog content." />
-    <meta name="keywords" content="blog, articles, writing, insights, Scribeway" />
+    <meta name="keywords" content="blog, articles, writing, insights" />
     <meta name="author" content="Risvan T" />
-    <link rel="icon" type="image/png" href="/path/to/favicon.png" />
-    <title>Scribeway - Explore Insightful Articles</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Browsers download a font file only when the page uses it, so this costs one reading font per visit. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400..800;1,400..800&amp;family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Hanken+Grotesk:ital,wght@0,400..800;1,400..800&amp;family=Literata:ital,opsz,wght@0,7..72,400..800;1,7..72,400..800&amp;display=swap" />
+    <script>
+      // Apply reading settings before the first paint. PreferencesProvider validates them afterwards.
+      (function () {
+        var root = document.documentElement, saved = {};
+        try { saved = JSON.parse(localStorage.getItem('scribeway-reading')) || { theme: localStorage.getItem('vite-ui-theme') }; } catch (error) { /* Use the defaults. */ }
+        var theme = saved.theme;
+        if (['light', 'dark', 'dim'].indexOf(theme) < 0) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.className = theme === 'dim' ? 'dark dim' : theme;
+        ['font', 'size', 'width'].forEach(function (key) { if (saved[key]) root.setAttribute('data-' + key, saved[key]); });
+      })();
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="alternate" type="application/rss+xml" title="Scribeway" href="/feed.xml" />
+    <title>Scribeway</title>
   </head>
   <body>
     <div id="root"></div>

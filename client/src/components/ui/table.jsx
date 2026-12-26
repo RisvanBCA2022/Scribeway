@@ -1,3 +1,4 @@
+import T from 'prop-types';
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -81,3 +82,19 @@ export {
   TableCell,
   TableCaption,
 }
+
+Table.propTypes = { className: T.string };
+
+TableHeader.propTypes = { className: T.string };
+
+TableBody.propTypes = { className: T.string };
+
+TableFooter.propTypes = { className: T.string };
+
+TableRow.propTypes = { className: T.string };
+
+TableHead.propTypes = { className: T.string };
+
+TableCell.propTypes = { className: T.string };
+
+TableCaption.propTypes = { className: T.string };

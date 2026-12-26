@@ -1,3 +1,6 @@
+import T from 'prop-types';
+import { useState } from "react";
+import toast from "react-hot-toast";
 import { app } from "@/firebase";
 import { Button } from "./ui/button";
 import { GoogleAuthProvider, signInWithPopup, getAuth } from "firebase/auth";
@@ -5,14 +8,16 @@ import { useDispatch } from "react-redux";
 import { signInSuccess } from "@/redux/user/userSlice";
 import { useNavigate } from "react-router-dom";
 
-function OAuth() {
+function OAuth({ returnTo = '/' }) {
 
+    const [busy, setBusy] = useState(false);
     const dispatch=useDispatch()
     const navigate=useNavigate()
 
   const handleGoogleClick = async () => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
+    setBusy(true);
     try {
       const auth = getAuth(app);
       const resultsFromGoogle = await signInWithPopup(auth, provider);
@@ -20,29 +25,29 @@ function OAuth() {
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
-            name:resultsFromGoogle.user.displayName,
-            email:resultsFromGoogle.user.email,
-            googlePhotoUrl:resultsFromGoogle.user.photoURL,
+            idToken: await resultsFromGoogle.user.getIdToken(),
         }),
       })
       const data = await res.json()
+      if (!res.ok) throw new Error(data.message || 'Google sign-in failed');
       if(res.ok){
         dispatch(signInSuccess(data))
-        navigate('/')
+        navigate(returnTo,{replace:true})
       }
     } catch (error) {
-      console.log(error);
-    }
+      toast.error(error.message || "Google sign-in failed");
+    } finally { setBusy(false); }
   };
 
   return (
     <div className="flex justify-center space-x-4 mt-4">
       <Button
+        disabled={busy} type="button" variant="outline"
         onClick={handleGoogleClick}
-        className="flex w-full items-center justify-center border-solid border-2 border-blue-500 dark:bg-slate-100 dark:text-slate-950 text-gray-100 hover:bg-gray-50"
+        className="w-full"
       >
-        <ChromeIcon className="h-5 w-5 text-red-500" />
-        <span className="ml-2">Google</span>
+        <ChromeIcon className="h-5 w-5" aria-hidden="true" />
+        <span className="ml-2">{busy ? "Connecting…" : "Continue with Google"}</span>
       </Button>
     </div>
   );
@@ -80,3 +85,5 @@ function ChromeIcon(props) {
     </svg>
   );
 }
+
+OAuth.propTypes = { returnTo:T.string };

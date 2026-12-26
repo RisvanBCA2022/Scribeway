@@ -1,3 +1,4 @@
+import T from 'prop-types';
 "use client";
 import * as React from "react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
@@ -107,3 +108,15 @@ export {
   SheetTitle,
   SheetDescription,
 }
+
+SheetOverlay.propTypes = { className: T.string };
+
+SheetContent.propTypes = { side: T.string, className: T.string, children: T.node };
+
+SheetHeader.propTypes = { className: T.string };
+
+SheetFooter.propTypes = { className: T.string };
+
+SheetTitle.propTypes = { className: T.string };
+
+SheetDescription.propTypes = { className: T.string };

@@ -1,0 +1,29 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function verifiedGoogle() {
+      return request.auth.token.firebase.sign_in_provider == 'google.com' && request.auth.token.email_verified == true;
+    }
+    function appSession() {
+      return request.auth.token.firebase.sign_in_provider == 'custom'
+        && request.auth.token.uploadUntil > request.time.toMillis();
+    }
+    function ownsPath(uid) {
+      return request.auth != null && request.auth.uid == uid && (verifiedGoogle() || appSession());
+    }
+    function validImage(megabytes) {
+      return request.resource.size > 0 && request.resource.size <= megabytes * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif|avif)');
+    }
+    match /avatars/{uid}/{name} {
+      allow create: if ownsPath(uid) && validImage(2);
+      allow get: if ownsPath(uid);
+    }
+    match /covers/{uid}/{name} {
+      allow create: if ownsPath(uid) && validImage(8) &&
+        ((verifiedGoogle() && request.auth.token.email == 'mohammedrisvan16@gmail.com') ||
+         (appSession() && request.auth.token.publisher == true));
+      allow get: if ownsPath(uid);
+    }
+  }
+}

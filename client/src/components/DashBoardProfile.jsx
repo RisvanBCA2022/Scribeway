@@ -1,14 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Textarea } from './ui/textarea';
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
-import {
-  getDownloadURL,
-  getStorage,
-  ref,
-  uploadBytesResumable,
-} from "firebase/storage";
-import { app } from "@/firebase";
+import { startImageUpload } from '@/lib/uploadImage';
 import toast from "react-hot-toast";
 import { CircularProgressbar } from "react-circular-progressbar";
 import "react-circular-progressbar/dist/styles.css";
@@ -20,72 +15,47 @@ import {
 } from "@/redux/user/userSlice";
 import { AlertDestructive } from "./ErrorAlert";
 import { DeleteDialog } from "./DeleteConfirm";
-import { Link } from "react-router-dom";
+
 
 const DashBoardProfile = () => {
   const { currentUser, error, loading } = useSelector((state) => state.user);
-  const [imageFile, setImageFile] = useState(null);
   const [imageFileUrl, setImageFileUrl] = useState(null);
   const [imageFileUploadProgress, setImageFileUploadProgress] = useState(null);
-  const [imageFileUploadError, setImageFileUploadError] = useState(null);
   const [imageFileUploading, setImageFileUploading] = useState(false);
   const [updateUserSuccess, setUpdateUserSuccess] = useState(null);
   const [updateUserError, setUpdateUserError] = useState(null);
-  const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({});
   const filePickerRef = useRef();
   const dispatch = useDispatch();
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setImageFile(file);
-      setImageFileUrl(URL.createObjectURL(file));
+      uploadImage(file);
     }
   };
 
-  useEffect(() => {
-    if (imageFile) {
-      uploadImage();
-    }
-  }, [imageFile]);
-
-  const uploadImage = async () => {
+  const uploadImage = async (imageFile) => {
     setImageFileUploading(true);
-    setImageFileUploadError(null);
-    const storage = getStorage(app);
-    const fileName = new Date().getTime() + imageFile.name;
-    const storageRef = ref(storage, fileName);
-    const uploadTask = uploadBytesResumable(storageRef, imageFile);
-    uploadTask.on(
-      "state_changed",
-      (snapshot) => {
-        const progress =
-          (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-
-        setImageFileUploadProgress(progress.toFixed(0));
-      },
-      (error) => {
-        setImageFileUploadError(
-          "Could not upload image (File must be less than 2MB)"
-        );
-        toast.error(imageFileUploadError);
-        setImageFileUploadProgress(null);
-        setImageFile(null);
-        setImageFileUrl(null);
-        setImageFileUploading(false);
-      },
-      () => {
-        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-          setImageFileUrl(downloadURL);
-          setFormData({ ...formData, profilePicture: downloadURL });
-          setImageFileUploading(false);
-        });
-      }
-    );
+    try {
+      const task = await startImageUpload(imageFile, 'avatars', currentUser, setImageFileUploadProgress);
+      const url = await task.done;
+      setImageFileUrl(url);
+      setFormData(previous => ({ ...previous, profilePicture: url }));
+    } catch (error) {
+      toast.error(error.message || 'Could not upload your profile picture.');
+      setImageFileUploadProgress(null);
+    } finally {
+      setImageFileUploading(false);
+    }
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.id]: e.target.value });
+    const {id,value} = e.target;
+    setFormData(previous=>{
+      const next = {...previous,[id]:value};
+      if (id === 'password' && !value) delete next.password;
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -115,6 +85,7 @@ const DashBoardProfile = () => {
         setUpdateUserError(data.message);
       } else {
         dispatch(updateSuccess(data));
+        setFormData({});
         setUpdateUserSuccess("User's profile updated successfully");
       }
     } catch (error) {
@@ -129,27 +100,25 @@ const DashBoardProfile = () => {
         method: "POST",
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-      } else {
-        dispatch(signOutSuccess());
-      }
-    } catch (error) {}
+      if (!res.ok) throw Error();
+      dispatch(signOutSuccess());
+    } catch { toast.error('Could not sign out.'); }
   };
 
   return (
-    <div className="max-w-lg mx-auto p-3 w-full">
-      <h1 className="my-7 text-center font-semibold text-3xl">Profile</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <div className="profile-panel max-w-lg w-full">
+
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={loading} className="flex min-w-0 flex-col gap-4">
         <input
-          type="file"
+          type="file" disabled={imageFileUploading}
           accept="image/*"
           onChange={handleImageChange}
           ref={filePickerRef}
           hidden
         />
-        <div
-          className="relative w-32 h-32 self-center cursor-pointer shadow-md overflow-hidden rounded-full"
+        <button type="button" aria-label="Change profile picture"
+          className="relative w-20 h-20 self-start cursor-pointer overflow-hidden bg-muted"
           onClick={() => filePickerRef.current.click()}
         >
           {imageFileUploadProgress && (
@@ -166,7 +135,7 @@ const DashBoardProfile = () => {
                   left: 0,
                 },
                 path: {
-                  stroke: `rgba(62,152,199,${imageFileUploadProgress / 100})`,
+                  stroke: "var(--accent-ink)",
                 },
               }}
             />
@@ -174,58 +143,53 @@ const DashBoardProfile = () => {
           <img
             src={imageFileUrl || currentUser.profilePicture}
             alt="user"
-            className={`rounded-full w-full h-full border-8 border-[lightgray] object-cover ${
+            className={` w-full h-full border-2 border-border object-cover ${
               imageFileUploadProgress &&
               imageFileUploadProgress < 100 &&
               "opacity-60"
             }`}
           />
-        </div>
+        </button>
 
-        <Input
+        <label htmlFor="username">Username</label><Input
           type="text"
           id="username"
           placeholder="username"
-          defaultValue={currentUser.username}
+          value={formData.username ?? currentUser.username}
           onChange={handleChange}
         />
-        <Input
+        <label htmlFor="bio">Author bio</label>
+        <Textarea id="bio" rows={4} maxLength={300} aria-describedby="bio-note"
+          value={formData.bio ?? currentUser.bio ?? ''} onChange={handleChange}/>
+        <small id="bio-note">Optional. Shown publicly alongside your published articles.</small>
+        <label htmlFor="email">Email address</label><Input
           type="email"
-          id="email"
+          id="email" readOnly
           placeholder="email"
           defaultValue={currentUser.email}
           onChange={handleChange}
         />
-        <Input
+        <label htmlFor="password">New password</label><Input
           type="password"
           onChange={handleChange}
-          id="password"
+          id="password" autoComplete="new-password" value={formData.password || ''}
           placeholder="password"
         />
         <Button
           type="submit"
           disabled={loading || imageFileUploading}
-          className="bg-gradient-to-r from-sky-600 via-sky-400 to-sky-600"
+
         >
           {loading ? "Loading..." : "Update"}
         </Button>
-        {currentUser.isAdmin || currentUser.role === 'admin' && (
-          <Link to={"/create-post"}>
-            <Button
-              type="button"
-              className="w-full"
-            >
-              Create a post
-            </Button>
-          </Link>
-        )}
+        </fieldset>
       </form>
-      <div className="text-orange-700 flex justify-between mt-5">
+      <div className="text-muted-foreground flex flex-wrap justify-between gap-3 mt-5">
         {/* <span className="cursor-pointer">Delete Account</span> */}
-        <DeleteDialog />
-        <span onClick={handleSignout} className="cursor-pointer">
-          Sign Out
-        </span>
+        {!currentUser.isAdmin && <DeleteDialog />}
+        <Button type="button" variant="outline" onClick={handleSignout}>
+          Sign out
+        </Button>
       </div>
       {updateUserSuccess && (
         <AlertDestructive

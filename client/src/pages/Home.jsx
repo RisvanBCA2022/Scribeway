@@ -1,310 +1,87 @@
-import Calltoaction from "@/components/Calltoaction";
-import PostCard from "@/components/PostCard";
-import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import ForYou from '@/components/ForYou';
+import { InterestButton } from '@/components/InterestPicker';
+import ContinueGuides from '@/components/ContinueGuides';
+import StoryTile from '@/components/StoryTile';
+import { articlePath, displayDate } from '@/lib/article';
+import { articleFormat, formatName } from '@/lib/formats';
+import { topicPath } from '@/lib/listings';
+import { editorialSection, topicName } from '@/lib/topics';
+import Loading from '@/components/Loading';
 
-const Home = () => {
-  const [posts, setPosts] = useState([]);
+// The server sends the first stories with the page. Later visits show the last ones while checking for new ones.
+const seed = document.getElementById('initial-home');
+let known = seed && JSON.parse(seed.textContent);
+let fresh = Boolean(known);
+
+export default function Home() {
+  const [stories, setStories] = useState(known);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const fetchPosts = async () => {
-      const res = await fetch("/api/post/getposts");
-      const data = await res.json();
-      setPosts(data.posts);
-    };
-    fetchPosts();
-  }, []);
+    if (fresh) { fresh = false; return; }
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch('/api/post/cards?limit=30&featured=first', { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const { posts } = await response.json();
+        if (!controller.signal.aborted) { known = posts; setStories(posts); }
+      } catch {
+        // Stories already on screen are better than an error.
+        if (!controller.signal.aborted && !known) setFailed(true);
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [attempt]);
+
+  const [lead, ...rest] = stories || [];
+  const others = rest.sort((a,b) => new Date(b.publishedAt || b.createdAt) - new Date(a.publishedAt || a.createdAt));
+  const side = others.slice(0, 2);
+  const latest = others.slice(2, 12);
+  const topics = [...new Set((stories || []).map(post => editorialSection(post.category)).filter(topic => topic && topic !== 'uncategorized'))];
+
+  function retry() {
+    setFailed(false);
+    setAttempt(previous => previous + 1);
+  }
 
   return (
-    <div>
-      <section
-        id="home"
-        className="relative h-screen z-10 overflow-hidden dark:bg-gray-950 dark:text-slate-50 bg-white pb-16 pt-[120px] dark:bg-gray-dark md:pb-[120px] md:pt-[150px] xl:pb-[160px] xl:pt-[180px] 2xl:pb-[200px] 2xl:pt-[210px]"
-      >
-        <div className="container">
-          <div className="-mx-4 flex flex-wrap">
-            <div className="w-full px-4">
-              <div className="mx-auto max-w-[800px] text-center">
-                <h1 className="mb-5 text-3xl font-bold leading-tight text-black dark:text-white sm:text-4xl sm:leading-tight md:text-5xl md:leading-tight">
-                  Welcome to Scribeway
-                </h1>
-                <p className="mb-12 text-base !leading-relaxed text-body-color dark:text-body-color-dark sm:text-lg md:text-xl">
-                  Every great writer was once a beginner. Start blogging today
-                  and let your words pave the path to your journey as a writer,
-                  sharing your thoughts, experiences, and insights with the
-                  world!.
-                </p>
-                <div className="flex flex-col items-center justify-center space-y-4 sm:flex-row sm:space-x-4 sm:space-y-0">
-                  <Link
-                    to="/"
-                    className="py-3 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 bg-blue-600 text-white disabled:opacity-50 disabled:pointer-events-none"
-                  >
-                    Get Started
-                  </Link>
-                </div>
-              </div>
-            </div>
+    <main id="main-content" tabIndex={-1} className="publication-home">
+      {failed ? <div className="notice" role="alert">Stories could not be loaded. <button className="text-action" onClick={retry}>Try again</button></div>
+        : !stories ? <Loading label="Loading stories" shape="home" />
+        : !lead ? <div className="notice"><h1>Our first stories are on their way.</h1></div>
+        : <>
+          <div className="tile-grid" data-side={side.length}>
+            <StoryTile post={lead} lead />
+            {side.map(post => <StoryTile post={post} key={post._id} />)}
           </div>
-        </div>
-        <div className="absolute right-0 top-0 z-[-1] opacity-30 lg:opacity-100">
-          <svg
-            width="450"
-            height="556"
-            viewBox="0 0 450 556"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <circle
-              cx="277"
-              cy="63"
-              r="225"
-              fill="url(#paint0_linear_25:217)"
-            />
-            <circle
-              cx="17.9997"
-              cy="182"
-              r="18"
-              fill="url(#paint1_radial_25:217)"
-            />
-            <circle
-              cx="76.9997"
-              cy="288"
-              r="34"
-              fill="url(#paint2_radial_25:217)"
-            />
-            <circle
-              cx="325.486"
-              cy="302.87"
-              r="180"
-              transform="rotate(-37.6852 325.486 302.87)"
-              fill="url(#paint3_linear_25:217)"
-            />
-            <circle
-              opacity="0.8"
-              cx="184.521"
-              cy="315.521"
-              r="132.862"
-              transform="rotate(114.874 184.521 315.521)"
-              stroke="url(#paint4_linear_25:217)"
-            />
-            <circle
-              opacity="0.8"
-              cx="356"
-              cy="290"
-              r="179.5"
-              transform="rotate(-30 356 290)"
-              stroke="url(#paint5_linear_25:217)"
-            />
-            <circle
-              opacity="0.8"
-              cx="191.659"
-              cy="302.659"
-              r="133.362"
-              transform="rotate(133.319 191.659 302.659)"
-              fill="url(#paint6_linear_25:217)"
-            />
-            <defs>
-              <linearGradient
-                id="paint0_linear_25:217"
-                x1="-54.5003"
-                y1="-178"
-                x2="222"
-                y2="288"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" />
-                <stop offset="1" stopColor="#4A6CF7" stopOpacity="0" />
-              </linearGradient>
-              <radialGradient
-                id="paint1_radial_25:217"
-                cx="0"
-                cy="0"
-                r="1"
-                gradientUnits="userSpaceOnUse"
-                gradientTransform="translate(17.9997 182) rotate(90) scale(18)"
-              >
-                <stop offset="0.145833" stopColor="#4A6CF7" stopOpacity="0" />
-                <stop offset="1" stopColor="#4A6CF7" stopOpacity="0.08" />
-              </radialGradient>
-              <radialGradient
-                id="paint2_radial_25:217"
-                cx="0"
-                cy="0"
-                r="1"
-                gradientUnits="userSpaceOnUse"
-                gradientTransform="translate(76.9997 288) rotate(90) scale(34)"
-              >
-                <stop offset="0.145833" stopColor="#4A6CF7" stopOpacity="0" />
-                <stop offset="1" stopColor="#4A6CF7" stopOpacity="0.08" />
-              </radialGradient>
-              <linearGradient
-                id="paint3_linear_25:217"
-                x1="226.775"
-                y1="-66.1548"
-                x2="292.157"
-                y2="351.421"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" />
-                <stop offset="1" stopColor="#4A6CF7" stopOpacity="0" />
-              </linearGradient>
-              <linearGradient
-                id="paint4_linear_25:217"
-                x1="184.521"
-                y1="182.159"
-                x2="184.521"
-                y2="448.882"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" />
-                <stop offset="1" stopColor="white" stopOpacity="0" />
-              </linearGradient>
-              <linearGradient
-                id="paint5_linear_25:217"
-                x1="356"
-                y1="110"
-                x2="356"
-                y2="470"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" />
-                <stop offset="1" stopColor="white" stopOpacity="0" />
-              </linearGradient>
-              <linearGradient
-                id="paint6_linear_25:217"
-                x1="118.524"
-                y1="29.2497"
-                x2="166.965"
-                y2="338.63"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" />
-                <stop offset="1" stopColor="#4A6CF7" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <div className="absolute bottom-0 left-0 z-[-1] opacity-30 lg:opacity-100">
-          <svg
-            width="364"
-            height="201"
-            viewBox="0 0 364 201"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M5.88928 72.3303C33.6599 66.4798 101.397 64.9086 150.178 105.427C211.155 156.076 229.59 162.093 264.333 166.607C299.076 171.12 337.718 183.657 362.889 212.24"
-              stroke="url(#paint0_linear_25:218)"
-            />
-            <path
-              d="M-22.1107 72.3303C5.65989 66.4798 73.3965 64.9086 122.178 105.427C183.155 156.076 201.59 162.093 236.333 166.607C271.076 171.12 309.718 183.657 334.889 212.24"
-              stroke="url(#paint1_linear_25:218)"
-            />
-            <path
-              d="M-53.1107 72.3303C-25.3401 66.4798 42.3965 64.9086 91.1783 105.427C152.155 156.076 170.59 162.093 205.333 166.607C240.076 171.12 278.718 183.657 303.889 212.24"
-              stroke="url(#paint2_linear_25:218)"
-            />
-            <path
-              d="M-98.1618 65.0889C-68.1416 60.0601 4.73364 60.4882 56.0734 102.431C120.248 154.86 139.905 161.419 177.137 166.956C214.37 172.493 255.575 186.165 281.856 215.481"
-              stroke="url(#paint3_linear_25:218)"
-            />
-            <circle
-              opacity="0.8"
-              cx="214.505"
-              cy="60.5054"
-              r="49.7205"
-              transform="rotate(-13.421 214.505 60.5054)"
-              stroke="url(#paint4_linear_25:218)"
-            />
-            <circle cx="220" cy="63" r="43" fill="url(#paint5_radial_25:218)" />
-            <defs>
-              <linearGradient
-                id="paint0_linear_25:218"
-                x1="184.389"
-                y1="69.2405"
-                x2="184.389"
-                y2="212.24"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" stopOpacity="0" />
-                <stop offset="1" stopColor="#4A6CF7" />
-              </linearGradient>
-              <linearGradient
-                id="paint1_linear_25:218"
-                x1="156.389"
-                y1="69.2405"
-                x2="156.389"
-                y2="212.24"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" stopOpacity="0" />
-                <stop offset="1" stopColor="#4A6CF7" />
-              </linearGradient>
-              <linearGradient
-                id="paint2_linear_25:218"
-                x1="125.389"
-                y1="69.2405"
-                x2="125.389"
-                y2="212.24"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" stopOpacity="0" />
-                <stop offset="1" stopColor="#4A6CF7" />
-              </linearGradient>
-              <linearGradient
-                id="paint3_linear_25:218"
-                x1="93.8507"
-                y1="67.2674"
-                x2="89.9278"
-                y2="210.214"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" stopOpacity="0" />
-                <stop offset="1" stopColor="#4A6CF7" />
-              </linearGradient>
-              <linearGradient
-                id="paint4_linear_25:218"
-                x1="214.505"
-                y1="10.2849"
-                x2="212.684"
-                y2="99.5816"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4A6CF7" />
-                <stop offset="1" stopColor="#4A6CF7" stopOpacity="0" />
-              </linearGradient>
-              <radialGradient
-                id="paint5_radial_25:218"
-                cx="0"
-                cy="0"
-                r="1"
-                gradientUnits="userSpaceOnUse"
-                gradientTransform="translate(220 63) rotate(90) scale(43)"
-              >
-                <stop offset="0.145833" stopColor="white" stopOpacity="0" />
-                <stop offset="1" stopColor="white" stopOpacity="0.08" />
-              </radialGradient>
-            </defs>
-          </svg>
-        </div>
-      </section>
-      <div className="px-10">
-        <Calltoaction />
-      </div>
-      <div className="max-2-6xl items-center justify-center p-3 flex flex-col flex-wrap gap-8 py-7" id="recentposts">
-        {posts && posts.length > 0 && (
-          <div className="">
-            <h2 className="text-4xl font-semibold text-center">Recent Posts</h2>
-            <div className="flex flex-wrap gap-4 justify-center pt-16">
-              {posts.map((post) => (
-                <PostCard post={post} key={post._id} />
-              ))}
-            </div>
+          {topics.length > 0 && <nav className="home-topics" aria-labelledby="topics-heading">
+            <h2 id="topics-heading">Topics</h2>
+            <ul className="topic-list">{topics.map(topic => <li key={topic}><Link to={topicPath(topic)}>{topicName(topic)}</Link></li>)}</ul>
+            <InterestButton />
+          </nav>}
+          <ForYou shown={[lead, ...side].map(post => post._id)} />
+          <div className="home-lists">
+            {latest.length > 0 && <section aria-labelledby="latest-heading">
+              <div className="section-heading"><h2 id="latest-heading">Latest</h2><Link className="text-action" to="/search">Browse everything <ArrowRight size={16} aria-hidden="true" /></Link></div>
+              <ul className="latest-list">{latest.map(post => {
+                const published = post.publishedAt || post.createdAt;
+                return <li key={post._id}>
+                  <span className="latest-format"><span className="swatch" data-format={articleFormat(post.format)} aria-hidden="true" />{formatName(post.format)}</span>
+                  <Link to={articlePath(post.slug)}>{post.title}</Link>
+                  <span className="latest-topic">{typeof post.score === 'number' && <strong>{post.score}<span className="sr-only"> out of 10</span></strong>} {topicName(post.category)}</span>
+                  <time dateTime={published}>{displayDate(published)}</time>
+                </li>;
+              })}</ul>
+            </section>}
+            <ContinueGuides />
           </div>
-        )}
-      </div>
-    </div>
+        </>}
+    </main>
   );
-};
-
-export default Home;
+}

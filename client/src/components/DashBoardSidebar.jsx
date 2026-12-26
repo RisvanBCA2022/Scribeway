@@ -1,116 +1,51 @@
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { Link, useLocation } from "react-router-dom";
-import { signOutSuccess } from "@/redux/user/userSlice";
-import { CircleUserRound, LayoutDashboardIcon, LogOut, MessageCircleMore, Rss, Users } from "lucide-react";
+import T from 'prop-types';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
-const Sidebar = () => {
-  const [isSubMenuOpen, setIsSubMenuOpen] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [tab, setTab] = useState("");
-  const location = useLocation(); // Hook to access the current URL
-  const {currentUser}=useSelector((state)=>state.user)
-  const dispatch = useDispatch();
+function navigation(owner, creator) {
+  if (owner) return [
+    ['Write',[['posts','Articles'],['review','To review'],['saved','Reading list']]],
+    ['Community',[['comments','Comments'],['users','Users'],['requests','Write requests']]],
+    ['Site',[['dashboard','Overview'],['readership','Readership'],['activity','Activity'],['site','Site settings'],['notifications','Notifications'],['profile','Profile']]],
+  ];
+  if (creator) return [
+    ['Write',[['posts','My articles'],['saved','Reading list']]],
+    ['Site',[['readership','Readership'],['notifications','Notifications'],['profile','Profile']]],
+  ];
+  return [['Your account',[['saved','Reading list'],['write','Write for us'],['notifications','Notifications'],['profile','Profile']]]];
+}
 
-  const toggleSubMenu = () => {
-    setIsSubMenuOpen(!isSubMenuOpen);
-  };
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
-
-  const handleSignout = async () => {
-    try {
-      const res = await fetch("/api/user/signout", {
-        method: "POST",
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-      } else {
-        dispatch(signOutSuccess());
-      }
-    } catch (error) {}
-  };
-
-  useEffect(() => {
-    const urlParams = new URLSearchParams(location.search);
-    const tabFromUrl = urlParams.get("tab");
-    if (tabFromUrl) {
-      setTab(tabFromUrl);
+export default function Sidebar({ owner, creator, tab }) {
+  const [counts,setCounts] = useState({});
+  useEffect(()=>{
+    if (!owner) return;
+    const controller = new AbortController();
+    async function count(key,path,total) {
+      try {
+        const response = await fetch(path,{signal:controller.signal});
+        if (!response.ok) return;
+        const value = (await response.json())[total];
+        if (!controller.signal.aborted) setCounts(previous=>({...previous,[key]:value}));
+      } catch { /* Each queue reports its own loading problems. */ }
     }
-  }, [location.search]);
+    function refresh() {
+      count('review','/api/post/workspace?visibility=pending&limit=1','totalPosts');
+      count('requests','/api/user/write-requests','total');
+      count('comments','/api/comment/reports','total');
+    }
+    refresh();
+    window.addEventListener('scribeway:queues',refresh);
+    return ()=>{ controller.abort(); window.removeEventListener('scribeway:queues',refresh); };
+  },[owner,tab]);
+  return <nav className="workspace-nav" aria-label="Workspace navigation">
+    {(owner || creator) && <Link className="solid-action" to="/create-post">New article</Link>}
+    {navigation(owner, creator).map(([group, entries]) => <div className="workspace-group" key={group}>
+      <p id={'workspace-' + group.split(' ')[0]}>{group}</p>
+      <ul aria-labelledby={'workspace-' + group.split(' ')[0]}>{entries.map(([key, label]) => <li key={key}>
+        <Link aria-current={tab === key ? 'page' : undefined} to={'/dashboard?tab=' + key}>{label}{counts[key] > 0 && ' ('+counts[key]+')'}</Link>
+      </li>)}</ul>
+    </div>)}
+  </nav>;
+}
 
-  return (
-    <div className="w-full md:w-56 p-5 bg-slate-100 dark:bg-gray-900 md:min-h-screen lg:min-h-screen h-[100%]">
-      <nav className="mt-10">
-      {currentUser.isAdmin && (
-           <Link
-           to="/dashboard?tab=dashboard"
-           className={`flex items-center px-4 py-2 mt-5 ${
-             tab === "dashboard" ? "bg-gray-700 text-white" : "hover:bg-gray-600"
-           } dark:text-gray-200 transition-colors duration-200 transform rounded-md`}
-         >
-           <LayoutDashboardIcon className="w-5 h-5" />
-           <span className="mx-4 font-medium">Dashboard</span>
-         </Link>
-      )}
-        <Link
-          to="/dashboard?tab=profile"
-          className={`flex items-center px-4 py-2 mt-5 ${
-            tab === "profile" ? "bg-gray-700 text-white" : "hover:bg-gray-600"
-          } dark:text-gray-200 transition-colors duration-200 transform rounded-md`}
-        >
-          <CircleUserRound className="w-5 h-5" />
-          <span className="mx-4 font-medium">Profile</span>
-        </Link>
-        {currentUser.isAdmin && (
-          <>
-        <Link
-          to="/dashboard?tab=posts"
-          className={`flex items-center px-4 py-2 mt-5  ${
-            tab === "posts" ? "bg-gray-700 text-white" : "hover:bg-gray-600"
-          } dark:text-gray-200 transition-colors duration-200 transform rounded-md`}
-        >
-          <Rss className="w-5 h-5" />
-          <span className="mx-4 font-medium">Posts</span>
-        </Link>
-        <Link
-          to="/dashboard?tab=comments"
-          className={`flex items-center px-4 py-2 mt-5  ${
-            tab === "comments" ? "bg-gray-700 text-white" : "hover:bg-gray-600"
-          } dark:text-gray-200 transition-colors duration-200 transform rounded-md`}
-        >
-          <MessageCircleMore className="w-5 h-5" />
-          <span className="mx-4 font-medium">Comments</span>
-        </Link>
-          </>
-        )}
-             {currentUser.isAdmin && (
-        <Link
-          to="/dashboard?tab=users"
-          className={`flex items-center px-4 py-2 mt-5  ${
-            tab === "users" ? "bg-gray-700 text-white" : "hover:bg-gray-600"
-          } dark:text-gray-200 transition-colors duration-200 transform rounded-md`}
-        >
-          <Users className="w-5 h-5" />
-          <span className="mx-4 font-medium">Users</span>
-        </Link>
-        )}
-
-        <div
-          className="flex items-center px-4 py-2 mt-5 dark:text-gray-200 transition-colors duration-200 transform hover:bg-gray-600 rounded-md"
-          href="#"
-        >
-          <LogOut className="w-5 h-5" />
-          <span className="mx-4 font-medium" onClick={handleSignout}>
-            Sign Out
-          </span>
-        </div>
-      </nav>
-    </div>
-  );
-};
-
-export default Sidebar;
+Sidebar.propTypes = { creator:T.bool, owner:T.bool, tab:T.string };

@@ -1,14 +1,29 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 
+export default function ScrollTop() {
+  const { pathname, hash } = useLocation();
+  const first = useRef(pathname);
+  useEffect(() => {
+    if (pathname !== first.current) document.documentElement.dataset.visited = '';
+  }, [pathname]);
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
 
-const ScrollTop =()=>{
-    const {pathname}=useLocation()
-
-    useEffect(()=>{
-        window.scrollTo(0,0)
-    },[pathname])
-    return null
+  useEffect(() => {
+    if (pathname === '/') {
+      const canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      canonical.href = window.location.origin + '/';
+      if (!document.querySelector('link[rel="canonical"]')) {
+        canonical.dataset.publicationHead = '';
+        document.head.append(canonical);
+      }
+    }
+    return () => {
+      document.querySelectorAll('[data-publication-head]').forEach(node => node.remove());
+    };
+  }, [pathname]);
+  return null;
 }
-
-export default ScrollTop
