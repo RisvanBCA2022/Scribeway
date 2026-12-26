@@ -1,8 +1,10 @@
 // A format says what kind of post this is. Its topic says what it is about.
 // Posts saved before formats existed have none and are shown as articles.
 const names = new Map([
+  ['news', ['News','News']],
   ['review', ['Review','Reviews']],
   ['guide', ['Guide','Guides']],
+  ['list', ['List','Lists']],
   ['tutorial', ['Tutorial','Tutorials']],
   ['essay', ['Essay','Essays']],
   ['article', ['Article','Articles']],

@@ -7,10 +7,12 @@ import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { createPost, updatePost, fetchPost } from '@/actions/postActions';
 import { articleFormat, formatName, formats } from '@/lib/formats';
+import { colorOfAddress, colorOfFile } from '@/lib/coverColor';
 import { boxHandler } from '@/lib/editorBoxes';
-import { imageAt, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
+import { imageAt, insertEntries, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
 import { imageTypes, maxPickedMB } from '@/lib/shrinkImage';
 import SectionField from './SectionField';
+import ListFields from './ListFields';
 import ReviewFields from './ReviewFields';
 import MediaLibrary from './MediaLibrary';
 import { ImageOptions, VideoLink } from './EditorMedia';
@@ -90,9 +92,9 @@ export default function ArticleEditor({ id, source }) {
       if (!active) return;
       if (!post) setError('Article unavailable.');
       else if (source) {
-        const { content, category, format, subject, checked, review, tags, description, image, imageAlt, imageCredit } = post;
-        setDraft({ title:'Copy of ' + post.title, status:'draft', content, category, format, subject, checked, review, tags,
-          description, image, imageAlt, imageCredit });
+        const { content, category, format, listOrder, subject, checked, review, tags, description, image, imageAlt, imageCredit, imageColor } = post;
+        setDraft({ title:'Copy of ' + post.title, status:'draft', content, category, format, listOrder, subject, checked, review, tags,
+          description, image, imageAlt, imageCredit, imageColor });
         setNotice('Review the headline and shared images before saving this copy.');
       }
       else setDraft(editorDraft(post));
@@ -159,7 +161,9 @@ export default function ArticleEditor({ id, source }) {
     setFile(null);
     setDirty(true);
     setNotice(src ? 'Cover selected. Save to apply it.' : 'Cover removed. Save to apply it.');
-    setDraft(previous=>({...previous,image:src,imageAlt:alt,imageCredit:credit}));
+    setDraft(previous=>({...previous,image:src,imageAlt:alt,imageCredit:credit,imageColor:''}));
+    // The colour can arrive a moment later. Drop it if the cover has changed again by then.
+    if (src) colorOfAddress(src).then(imageColor => { if (imageColor && mounted.current) setDraft(previous=>previous.image === src ? {...previous,imageColor} : previous); });
   }
   async function addImages(files,index) {
     if (progress !== null || !files.length) return;
@@ -215,7 +219,10 @@ export default function ArticleEditor({ id, source }) {
       const task = await startImageUpload(file, 'covers', user, setProgress);
       if (!mounted.current) { task.cancel(); return; }
       uploadTask.current = task;
-      change('image', await task.done);
+      const [image, imageColor] = await Promise.all([task.done, colorOfFile(file)]);
+      if (!mounted.current) return;
+      setDirty(true); setNotice('');
+      setDraft(previous => ({ ...previous, image, imageColor }));
       setFile(null);
     } catch (err) { setError(err.message || 'Cover upload failed.'); }
     finally { setProgress(null); }
@@ -306,15 +313,17 @@ export default function ArticleEditor({ id, source }) {
         <small className="break-all">/posts/{draft.customSlug || 'generated-from-headline'} - fixed after first save</small>
       </label>}
       <label>Summary<textarea rows={2} maxLength={400} value={draft.description || ''} onChange={e=>change('description',e.target.value)} /></label>
-      {['review','guide','tutorial'].includes(draft.format) && <label>Subject (optional)
+      <label>Subject (optional)
         <input name="subject" maxLength={100} placeholder="The game, product or tool this is about"
           value={draft.subject || ''} onChange={event=>change('subject',event.target.value)}/>
-        <small>Posts with the same subject link to each other.</small>
-      </label>}
+        <small>Posts with the same subject share a page, and the subject appears in the menus at the top of the site.</small>
+      </label>
       {['guide','tutorial'].includes(draft.format) && <label>Checked against (optional)
         <input name="checked" maxLength={160} placeholder="patch 1.2 on 20 December 2026"
           value={draft.checked || ''} onChange={event=>change('checked',event.target.value)}/>
       </label>}
+      {draft.format === 'list' && <ListFields order={draft.listOrder} empty={!draft.content.replace(/<[^>]*>/g,'').trim() && !draft.content.includes('<img')} onOrder={value=>change('listOrder',value)}
+        onAdd={count=>insertEntries(editor.current.getEditor(),count)}/>}
       {draft.format === 'review' && <ReviewFields value={draft.review} onChange={review=>change('review',review)}/>}
       <details className="editor-seo">
         <summary>Search and sharing</summary>
@@ -377,7 +386,7 @@ export default function ArticleEditor({ id, source }) {
         const revision = [draft.previousRevision, ...(draft.olderRevisions || [])][event.target.value];
         if (!revision || (dirty && !window.confirm('Replace unsaved changes with this version?'))) return;
         setDraft(previous => ({ ...previous, title:revision.title, content:revision.content,
-          category:revision.category, format:articleFormat(revision.format), subject:revision.subject || null, checked:revision.checked || null, review:revision.review || null, series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '',
+          category:revision.category, format:articleFormat(revision.format), subject:revision.subject || null, checked:revision.checked || null, listOrder:revision.listOrder || null, review:revision.review || null, series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '', imageColor:revision.imageColor || '',
           seoTitle:revision.seoTitle || '', seoDescription:revision.seoDescription || '',
           description:revision.description || '', featured:Boolean(revision.featured) }));
         setDirty(true); setNotice('Previous published copy loaded. Preview and save to apply it.');

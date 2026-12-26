@@ -63,9 +63,15 @@
 [data-width="narrow"] { --reading-width: calc(var(--read-size) * 30); }
 [data-width="wide"] { --reading-width: calc(var(--read-size) * 46); }
 
+/* The accent of an article comes from its cover when there is one. */
+[style*="--cover-"] { --page-accent: var(--cover-light); }
+.dark [style*="--cover-"] { --page-accent: var(--cover-dark); }
+
 /* Format colours stay the same in every theme. */
 [data-format] { --tile: #A7C4D9; --tile-ink: #15171C; }
+[data-format="news"] { --tile: #C8371B; --tile-ink: #FFFFFF; }
 [data-format="review"] { --tile: #FFC53D; }
 [data-format="guide"] { --tile: #1B7048; --tile-ink: #FFFFFF; }
+[data-format="list"] { --tile: #6A3FA3; --tile-ink: #FFFFFF; }
 [data-format="tutorial"] { --tile: #2349B8; --tile-ink: #FFFFFF; }
 [data-format="essay"] { --tile: #F5BCD3; }

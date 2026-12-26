@@ -1,6 +1,8 @@
 // Turns stored article HTML into the reader's version: heading links, copy
 // buttons, note and spoiler boxes, and checklists that can be ticked.
 
+import { entryNumber, isEntry } from '../../../shared/lists.js';
+import { subjectSlug } from '../../../shared/subjects.js';
 import { videoFrom } from './video';
 
 // A short stable id, so ticks survive reordering and new items.
@@ -149,7 +151,47 @@ function addVideos(doc) {
   }
 }
 
-export function articleMarkup(html) {
+// Turns the entries of a list into numbered sections. The first picture under a heading becomes the entry's cover.
+function rankEntries(doc, headings, { order, matches = {} }) {
+  const entries = Array.from(doc.body.children).filter(node => node.tagName === 'H2' && isEntry(tidy(node.textContent)));
+  entries.forEach((heading, index) => {
+    const name = tidy(heading.textContent), number = entryNumber(index, entries.length, order);
+    const section = element(doc,'section','ranked');
+    let next = heading.nextElementSibling;
+    heading.before(section);
+    const head = element(doc,'div','rank-head'), label = element(doc,'div','rank-name');
+    section.append(head);
+    if (number !== null) label.append(Object.assign(element(doc,'span','rank-number'),{ textContent:number }));
+    label.append(heading);
+    while (next && next.tagName !== 'H2') { const following = next.nextElementSibling; section.append(next); next = following; }
+    const first = section.children[1], picture = first?.tagName === 'P' && !tidy(first.textContent) && first.children.length === 1 && first.querySelector(':scope > .zoom');
+    if (picture) {
+      picture.removeAttribute('style'); picture.classList.remove('sized');
+      head.classList.add('has-picture');
+      head.append(picture);
+      first.remove();
+    }
+    head.append(label);
+    const slug = subjectSlug(name), match = Object.hasOwn(matches, slug) && matches[slug];
+    if (match) {
+      if (typeof match.score === 'number') {
+        const ring = element(doc,'p','score-ring');
+        ring.dataset.band = match.score >= 8 ? 'high' : match.score >= 6 ? 'middle' : 'low';
+        ring.style.setProperty('--score', match.score * 10 + '%');
+        ring.append(Object.assign(doc.createElement('strong'),{ textContent:match.score }), Object.assign(element(doc,'span','sr-only'),{ textContent:' out of 10, our score' }));
+        head.append(ring);
+      }
+      const more = element(doc,'p','rank-link');
+      more.append(Object.assign(doc.createElement('a'),{ href:'/subjects/' + encodeURIComponent(slug), textContent:(typeof match.score === 'number' ? 'Read our review of ' : 'See our posts about ') + name }));
+      section.append(more);
+    }
+    const outline = headings.find(item => item.id === heading.id);
+    if (outline && number !== null) outline.title = number + '. ' + outline.title;
+  });
+  headings.forEach(item => { item.title = item.title.replace(/:$/,''); });
+}
+
+export function articleMarkup(html, list) {
   const doc = new DOMParser().parseFromString(html,'text/html');
   groupBoxes(doc);
   const used = new Set();
@@ -173,5 +215,6 @@ export function articleMarkup(html) {
     button.textContent = 'Copy code';
     node.before(button);
   });
+  if (list) rankEntries(doc,headings,list);
   return { html:doc.body.innerHTML, headings, checklists };
 }

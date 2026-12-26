@@ -10,12 +10,9 @@ export default function ReviewPanel({ review }) {
   const points = [['good','Good'],['bad','Not so good']].map(([key,label]) => [label,(review[key] || []).filter(item => item.trim())])
     .filter(([,items]) => items.length);
   const parts = (review.parts || []).filter(part => part.name && typeof part.score === 'number');
-  if (!hasScore(review) && !review.verdict && !points.length && !parts.length) return null;
+  if (!(scoring && hasScore(review)) && !review.verdict && !points.length && !parts.length) return null;
   return <aside className="review-panel" aria-label="Review verdict">
-    {(hasScore(review) || review.verdict) && <div className="review-verdict">
-      {hasScore(review) && <p className="review-score"><span>{review.score}</span> <small>out of 10</small></p>}
-      {review.verdict && <p className="review-line">{review.verdict}</p>}
-    </div>}
+    {review.verdict && <p className="review-line">{review.verdict}</p>}
     {scoring && hasScore(review) && <p className="review-method"><Link to="/how-we-score">How we score</Link></p>}
     {parts.length > 0 && <ul className="review-parts">{parts.map((part,index) => <li key={index}>
       <span id={'review-part-'+index}>{part.name}</span><strong>{part.score}</strong>

@@ -10,6 +10,9 @@ import Post from "../models/postModel.js";
 import { cleanArticle, effectiveStatus, publishedArticles } from '../utils/publication.js';
 import { enabled as readershipEnabled } from './readership.js';
 import { sectionCategories } from '../../shared/topics.js';
+import { listEntries, listOrders, newEntry } from '../../shared/lists.js';
+import { listMatches } from './subjects.js';
+import { isColor } from '../../shared/coverColor.js';
 import { formats } from '../../shared/formats.js';
 import mongoose from 'mongoose';
 
@@ -24,6 +27,10 @@ function articleFields(body = {}) {
       if (typeof body[key] !== 'string') throw errorHandler(400, 'Invalid article field.');
       fields[key] = body[key];
     }
+  }
+  if (body.imageColor !== undefined) {
+    if (body.imageColor && !isColor(body.imageColor)) throw errorHandler(400, 'Invalid cover colour.');
+    fields.imageColor = body.imageColor || '';
   }
   if (fields.status === 'scheduled') {
     const release = new Date(body.publishedAt);
@@ -44,6 +51,12 @@ function articleFields(body = {}) {
   if (body.checked !== undefined) fields.checked = checkedField(body.checked);
   // Other formats never show a score, so do not publish one they still carry.
   if (body.review !== undefined) fields.review = body.format === 'review' ? reviewFields(body.review) : null;
+  if (body.listOrder !== undefined) {
+    if (body.listOrder !== null && (typeof body.listOrder !== 'string' || !Object.hasOwn(listOrders, body.listOrder))) throw errorHandler(400,'Choose a listed order.');
+    fields.listOrder = body.format === 'list' ? body.listOrder : null;
+  }
+  if (body.format === 'list' && ['published','scheduled','pending'].includes(fields.status) && listEntries(content).some(({ name }) => name === newEntry))
+    throw errorHandler(400,'Name or remove the empty entries first.');
   if (body.series !== undefined) fields.series = seriesFields(body.series);
   if (body.tags !== undefined) {
     if (!Array.isArray(body.tags) || body.tags.length > 8 || body.tags.some(tag => typeof tag !== 'string' || tag.length > 40))
@@ -159,6 +172,7 @@ async function listPosts(req, res, next, visibility) {
     }
     if (req.query.slug && visibility === publishedArticles) {
       const links = posts[0]?.series ? await seriesLinks(posts[0]) : undefined;
+      if (posts[0]?.format === 'list') posts[0].listMatches = await listMatches(posts[0]);
       return res.json({posts:posts.map(post=>({...post,byline,seriesLinks:links,
         measureReads:readershipEnabled(),content:cleanArticle(post.content)}))});
     }
@@ -300,7 +314,7 @@ export const updatepost = async (req, res, next) => {
       // Keep the compatibility field and up to four earlier published snapshots.
       fields.olderRevisions = [existing.previousRevision, ...(existing.olderRevisions || [])]
         .filter(Boolean).slice(0, 4);
-      fields.previousRevision = Object.fromEntries(['title','content','category','format','subject','checked','review','series','tags','image','description','seoTitle','seoDescription','imageAlt','imageCredit','featured','updatedAt'].filter(key => existing[key] != null).map(key => [key,existing[key]]));
+      fields.previousRevision = Object.fromEntries(['title','content','category','format','subject','checked','listOrder','review','series','tags','image','description','seoTitle','seoDescription','imageAlt','imageCredit','imageColor','featured','updatedAt'].filter(key => existing[key] != null).map(key => [key,existing[key]]));
     }
     const updatePost = await Post.findOneAndUpdate(
       { ...filter, updatedAt: req.body.updatedAt || existing.updatedAt },

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { formats } from '../../shared/formats.js';
+import { listOrders } from '../../shared/lists.js';
 import { reviewKinds } from '../../shared/review.js';
 
 const seriesSchema = new mongoose.Schema({
@@ -25,6 +26,7 @@ const editorialFields = {
   format: { type:String, enum:formats },
   subject: { type:String, maxlength:100 },
   checked: { type:String, maxlength:160 },
+  listOrder: { type:String, enum:[...Object.keys(listOrders), null] },
   review: { type:reviewSchema, default:undefined },
   series: { type:seriesSchema, default:undefined },
   content: { type:String, required:true },
@@ -33,6 +35,8 @@ const editorialFields = {
   description: { type:String, maxlength:400 },
   imageAlt: { type:String, maxlength:300 },
   imageCredit: { type:String, maxlength:200 },
+  // The cover's main colour, or empty for the ordinary accent.
+  imageColor: { type:String, maxlength:7 },
   tags: { type:[String], default:undefined },
   featured: Boolean,
 };

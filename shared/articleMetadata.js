@@ -1,3 +1,4 @@
+import { listEntries } from './lists.js';
 import { hasScore, reviewKindType } from './review.js';
 
 // Shared by server-rendered articles and navigation inside the reader.
@@ -14,8 +15,13 @@ export function articleMetadata(post, fallbackDescription) {
 export function articleSchema(post, url, byline, site) {
   const { published, modified } = articleMetadata(post);
   const author = { '@type':byline ? 'Person' : 'Organization', name:byline || site };
-  const article = { '@context':'https://schema.org', '@type':'BlogPosting', headline:post.title, author,
+  const article = { '@context':'https://schema.org', '@type':post.format === 'news' ? 'NewsArticle' : 'BlogPosting', headline:post.title, author,
     datePublished:published, dateModified:modified, image:post.image, mainEntityOfPage:url };
+  if (post.format === 'list') {
+    const entries = listEntries(post.content, post.listOrder);
+    return entries.length ? [article, { '@context':'https://schema.org', '@type':'ItemList', name:post.title, url, numberOfItems:entries.length,
+      itemListElement:entries.map(({ name, number }, index) => ({ '@type':'ListItem', position:number ?? index + 1, name })) }] : article;
+  }
   const type = reviewKindType(post.review?.kind);
   if (post.format !== 'review' || !hasScore(post.review) || !post.subject || !type) return article;
   const points = list => list?.length ? { '@type':'ItemList', itemListElement:list.map((name,index) =>

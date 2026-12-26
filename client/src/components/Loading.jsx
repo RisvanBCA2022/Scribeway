@@ -10,8 +10,8 @@ const shapes = {
   home:() => <><div className="tile-grid" data-side="2">{repeat(3, index => <span key={index} className={'bone bone-tile' + (index ? '' : ' lead-tile')} data-format={formats[index]} />)}</div>
     <div className="bone-rows">{repeat(6, index => <div key={index}>{line(['70%','55%','80%'][index % 3])}</div>)}</div></>,
   cards:count => <div className="results-grid">{repeat(count, card)}</div>,
-  article:() => <><div className="bone bone-lead"><div className="reader-lead-copy bone-stack">{line('30%')}<span className="bone-title" /><span className="bone-title" style={{ width:'45%' }} />{line('50%')}</div></div>
-    <span className="bone reader-cover article-cover" /><div className="reading-column bone-stack">{repeat(6, index => line(index % 3 === 2 ? '65%' : '100%', index))}</div></>,
+  article:() => <><div className="bone bone-lead reader-lead"><div className="reader-lead-copy bone-stack">{line('30%')}<span className="bone-title" /><span className="bone-title" style={{ width:'45%' }} />{line('50%')}</div></div>
+    <div className="reading-column bone-stack">{repeat(6, index => line(index % 3 === 2 ? '65%' : '100%', index))}</div></>,
   rows:count => <div className="bone-rows">{repeat(count, index => <div key={index}>{line(['70%','55%','80%'][index % 3])}{line('25%')}</div>)}</div>,
   blocks:() => <span className="block-loader">{formats.map(format => <span key={format} data-format={format} />)}</span>,
 };

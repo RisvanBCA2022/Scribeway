@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { SiteContext, siteLimits } from '@/lib/site';
 import PolicyPages from './PolicyPages';
+import MenuSettings from './MenuSettings';
 import ImageStorage from './ImageStorage';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
@@ -54,6 +55,7 @@ export default function SiteSettings() {
     <label>Terms on another site<Input {...field('termsUrl', { type:'url', maxLength:500, placeholder:'https://' })} /></label>
     <label className="site-switch"><input type="checkbox" name="readership" checked={draft.readership} disabled={busy} onChange={change} />
       Count article visits for the Readership report</label>
+    <MenuSettings draft={draft} disabled={busy} onChange={(key, value) => { setMessage(''); setDraft(previous => ({ ...previous, [key]:value })); }} />
     <ImageStorage value={draft.imageStorage} saved={site.imageStorage} disabled={busy} onChange={change} />
     <p><strong>Owner account:</strong> {owner.email}<br /><small>Always has full access. It signs in with Google and cannot be changed here.</small></p>
     {error && <p role="alert" className="field-error">{error}</p>}

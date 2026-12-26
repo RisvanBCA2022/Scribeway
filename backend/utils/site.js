@@ -8,6 +8,8 @@ const firstOwner = () => (process.env.OWNER_EMAIL || 'mohammedrisvan16@gmail.com
 const siteSchema = new mongoose.Schema({
   _id:String, ownerEmail:String, name:String, description:String, about:String, scoring:String,
   contactEmail:String, privacyUrl:String, termsUrl:String, readership:Boolean, imageStorage:String,
+  trending:{ type:[new mongoose.Schema({ label:String, url:String }, { _id:false })], default:undefined },
+  menuPins:{ type:[String], default:undefined }, menuHidden:{ type:[String], default:undefined },
   policies:{ type:new mongoose.Schema({ privacy:String, terms:String, updatedAt:Date }, { _id:false }), default:undefined },
 }, { timestamps:true, versionKey:false });
 export const Site = mongoose.model('Site', siteSchema);

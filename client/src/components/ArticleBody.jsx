@@ -13,9 +13,9 @@ export default function ArticleBody({ post, sideOutline = false }) {
   const [message, setMessage] = useState('');
   const body = useRef(null);
   const { markup, headings, checklists } = useMemo(() => {
-    const { html, ...rest } = articleMarkup(post.content);
+    const { html, ...rest } = articleMarkup(post.content, post.format === 'list' ? { order:post.listOrder, matches:post.listMatches } : undefined);
     return { markup:{ __html:html }, ...rest };
-  },[post.content]);
+  },[post.content,post.format,post.listOrder,post.listMatches]);
   const { done, failed, items, tick, clear } = useChecklist(post,checklists,account);
   const ticked = items.filter(item => done.has(item)).length;
   const [wide] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
@@ -83,7 +83,7 @@ export default function ArticleBody({ post, sideOutline = false }) {
   }
   return <>
     {viewer && <ImageViewer {...viewer} onClose={() => setViewer(null)} />}
-    {headings.length >= 3 && <details className="article-outline" open={sideOutline && wide}><summary>{sideOutline ? 'In this guide' : 'On this page'}</summary>
+    {headings.length >= 3 && <details className="article-outline" open={sideOutline && wide}><summary>{post.format === 'list' ? 'In this list' : sideOutline ? 'In this guide' : 'On this page'}</summary>
       <ul>{headings.map(heading => <li key={heading.id}><a href={'#'+heading.id}>{heading.title}
         {heading.items.length > 0 && <span> ({heading.items.filter(item => done.has(item)).length}/{heading.items.length})</span>}</a></li>)}</ul></details>}
     <div className="reader-text">

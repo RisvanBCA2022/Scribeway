@@ -17,14 +17,18 @@ const photos = {
   hills:'1470071459604-3b5ec3a7fe05', alley:'1533050487297-09b450131914', crossing:'1540959733332-eab4deabeeaf', cars:'1542051841857-5f90071e7989',
   neon:'1503899036084-c55cdd92da26', ramen:'1557872943-16a5ac26437e', bowl:'1569718212165-3a8278d5f624', bread:'1509440159596-0249088772ff',
   beans:'1447933601403-0c6688de566e', cups:'1495474472287-4d71bcdd2085', kyoto:'1493976040374-85c8e12f0c0e', fuji:'1528164344705-47542687000d',
-  maples:'1545569341-9eb8b30979d9', aurora:'1531366936337-7c912a4589a7', peaks:'1506905925346-21bda4d32df4', path:'1441974231531-c6227db76b6e',
+  maples:'1545569341-9eb8b30979d9', aurora:'1531366936337-7c912a4589a7', keys:'1587829741301-dc798b83add3', gpu:'1591488320449-011701bb6704', desk:'1593640408182-31c70c8268f5',
+  retro:'1550745165-9bc0b252726f', peaks:'1506905925346-21bda4d32df4', path:'1441974231531-c6227db76b6e',
 };
+// The main colour of each cover, as the editor would find it.
+const colors = { castle:'#ba845e', alley:'#36e2d5', path:'#baaa5e', neon:'#4597d3', horse:'#5e9bba', ramen:'#e29436', beans:'#d56b44', bread:'#ba855e', kyoto:'#d36d45', aurora:'#4e88ca', cars:'#36bce2', hills:'#bab05e', forest:'#ba5ea5', desk:'#4e9dca' };
 const photo = name => 'https://images.unsplash.com/photo-' + photos[name] + '?auto=format&fit=crop&w=1600&q=80';
 const picture = (name, alt) => '<img src="' + photo(name) + '" alt="' + alt + '">';
 const gallery = (...items) => '<p class="box-gallery">' + items.map(item => picture(...item)).join('') + '</p>';
 const p = (...lines) => lines.map(line => '<p>' + line + '</p>').join('');
 const h = text => '<h2>' + text + '</h2>';
 const video = link => '<p><a href="' + link + '">' + link + '</a></p>';
+const entry = (name, image, alt, ...lines) => h(name) + (image ? '<p>' + picture(image, alt) + '</p>' : '') + p(...lines);
 const spoiler = (title, text) => '<p class="box-spoiler">' + title + ':</p><p class="box-spoiler">' + text + '</p>';
 const checks = items => '<ul>' + items.map(([name, hint]) => '<li data-list="unchecked"><strong>' + name + '</strong> ' + hint + '</li>').join('') + '</ul>';
 const table = rows => '<table><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + cell + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
@@ -98,6 +102,41 @@ const posts = [
     description:'One bag, warm feet and room left for a second jumper.',
     content:p('Cold is easier to pack for than rain. Think in thin layers, keep one set dry, and spend your money on socks.') + h('The short list') + table([['Item','How many'],['Wool base layers','2'],['Thick socks','4 pairs'],['Fleece','1'],['Windproof shell','1'],['Gloves with liners','1 pair']]) +
       h('Seeing the lights') + p('Get away from town, let your eyes adjust for twenty minutes, and bring something hot to drink. Clear skies matter more than anything else.') + gallery(['aurora','Northern lights over a snowy field'],['peaks','Snowy peaks above the clouds']) + h('Leave at home') + p('Jeans, a heavy tripod you will not carry, and any plan that needs the weather to agree.') },
+  { slug:'sample-news-winter-list', title:'What we are playing this winter', format:'news', category:'gaming', subject:'Cyberpunk 2077', tags:['winter'], image:'cars', alt:'Cars waiting at a junction at night',
+    description:'A short list for long evenings, starting with a return to Night City.',
+    content:p('The evenings are long, so we picked a few games worth sinking into. First on the list is another trip through Night City, this time on foot.','Tell us in the comments what you are playing.') },
+  { slug:'sample-news-photo-week', title:'Photo week: send us your best view of the Continent', format:'news', category:'gaming', subject:'The Witcher 3: Wild Hunt', tags:['community'], image:'hills', alt:'Clouds over green hills',
+    description:'Share a picture from your own journey and we will talk about our favourites.',
+    content:p('Some of the best moments in a big game happen when you stop walking. This week we want to see yours.','Post a link to your picture in the comments and say where you were standing.') },
+  { slug:'sample-top-10-games', title:'Ten games everyone should play at least once', format:'list', listOrder:'up', category:'gaming', tags:['top 10'], image:'neon', alt:'Tall signs glowing above a busy street',
+    description:'Not the newest, and not the only great ones. Just ten that show how much a game can be.',
+    content:p('Lists like this start arguments, and that is half the fun. We picked games that are easy to start, hard to forget and different from each other.') +
+      entry('The Witcher 3: Wild Hunt','castle','A castle standing in morning fog','The best argument for side quests ever made. You come for the monsters and stay for the people who hired you.','<strong>Play it if</strong> you want one long story to live in for a month.') +
+      entry('The Legend of Zelda: Breath of the Wild','hills','Clouds over green hills','It gives you a hill, a horizon and very little advice. Almost everything you can see, you can reach.') +
+      entry('Red Dead Redemption 2','horse','A white horse galloping past trees','A slow western about the end of something. Its quiet rides are as good as its gunfights.') +
+      entry('Elden Ring','valley','A river running through a misty valley','Hard, strange and generous. When one door is too much for you, there are ten others to try.') +
+      entry('Cyberpunk 2077','alley','A narrow alley lit by neon signs','Night City is worth the visit on its own. After years of updates, the game around it finally matches.') +
+      entry('Portal 2',null,null,'A puzzle game that explains itself without a lecture and is funny from start to finish. Short enough for a weekend.') +
+      entry('Hades','retro','Old computers under pink light','Dying is part of the story here, so every failed run still moves something forward.') +
+      entry('Stardew Valley','path','A sunlit path through tall trees','A small farm, a small town and the feeling that one more day will not hurt.') +
+      entry('Disco Elysium','crossing','People crossing a street under bright screens','A detective story where the arguments happen inside your own head.') +
+      entry('Tetris',null,null,'Seven shapes, one rule and nothing to learn. It will still be on this list in twenty years.') +
+      h('Also worth a look:') + p('Hollow Knight, Outer Wilds, Celeste and Half-Life 2 all came close. Tell us in the comments which one we got wrong.') },
+  { slug:'sample-cosy-games-countdown', title:'Five cosy games for a rainy weekend, counted down', format:'list', listOrder:'down', category:'gaming', tags:['cosy'], image:'forest', alt:'Light falling through a dark forest',
+    description:'Low stakes, warm lights and nothing chasing you.',
+    content:p('No timers, no leaderboards. Put the kettle on and start at five.') +
+      entry('Unpacking','cups','Three people holding cups of coffee','You empty boxes and learn who somebody is from what they keep.') +
+      entry('A Short Hike','peaks','Snowy peaks above the clouds','A mountain, a few friendly strangers and an afternoon.') +
+      entry('Dorfromantik','maples','Red maples above the city at sunset','Lay one tile after another until there is a little countryside on your screen.') +
+      entry('Spiritfarer','fuji','Mount Fuji seen past a temple roof','About saying goodbye, and kinder than that sounds.') +
+      entry('Stardew Valley','path','A sunlit path through tall trees','The one we always come back to.') },
+  { slug:'sample-desk-upgrades', title:'Four desk upgrades that are worth more than a new computer', format:'list', listOrder:'none', category:'technology', tags:['hardware'], image:'desk', alt:'A gaming computer beside a bright monitor',
+    description:'Small changes you notice every day, in no particular order.',
+    content:p('Before you replace the whole machine, look at the parts you touch.') +
+      entry('A quiet keyboard','keys','A white keyboard on a wooden desk','You feel it all day and everyone nearby hears it. Try one before you buy.') +
+      entry('A monitor arm',null,null,'It frees the desk and puts the screen where your neck wants it.') +
+      entry('Better airflow','gpu','A graphics card on a dark surface','Clean fans and one good intake can do more for noise than a new cooler.') +
+      entry('A controller that fits your hands',null,null,'Comfort beats features after the second hour.') },
 ];
 
 const action = process.argv[2];
@@ -121,7 +160,7 @@ try {
     let added = 0;
     for (const [index, { image, alt, tags, slug, content, ...post }] of posts.entries()) {
       if (await Post.exists({ $or:[{ slug }, { title:post.title }] })) { console.log('Skipped, already there: ' + slug); continue; }
-      const body = { ...post, customSlug:slug, content:content + label, image:photo(image), imageAlt:alt, imageCredit:'Unsplash', tags:[...tags,'sample'], status:'published' };
+      const body = { ...post, customSlug:slug, content:content + label, image:photo(image), imageAlt:alt, imageCredit:'Unsplash', imageColor:colors[image], tags:[...tags,'sample'], status:'published' };
       const saved = await new Promise((resolve, reject) => createpost({ body, user:{ id:owner.id, isAdmin:true, role:'admin', canPublish:true } },
         { status() { return this; }, json:resolve }, reject));
       // Spread the dates so the lists look natural.
