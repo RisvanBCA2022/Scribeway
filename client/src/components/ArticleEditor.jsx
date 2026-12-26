@@ -364,6 +364,8 @@ export default function ArticleEditor({ id, source }) {
         <small>Leave blank to use the headline and summary. These settings also apply to social previews.</small>
       </details>
       <DraftPreview draft={draft}/>
+      {id && <p className="full-preview"><a className="text-action" href={'/preview/'+id} target="_blank" rel="noopener">Open full page preview</a>
+        <small>{dirty ? 'Save first. The page shows your last saved version.' : 'Opens in a new tab. Only the author and the site owner can see it.'}</small></p>}
       <h2>Article body</h2><ReactQuill readOnly={saving || Boolean(recovery)} ref={editor} modules={editorModules} theme="snow" value={draft.content}
         onChangeSelection={range=>{if (range) insertion.current = range.index;}}
         onChange={(html, _delta, source) => { if (source === 'user') change('content', html); }}/>

@@ -67,6 +67,20 @@ function articleFields(body = {}) {
   return fields;
 }
 const reviewRequired = () => errorHandler(403,'Your posts are reviewed before they go live. Submit this one for review.');
+// A saved article as readers would see it, with any private edits applied. The caller has already checked access.
+async function previewArticle(saved) {
+  const { workingCopy, ...post } = saved;
+  for (const key of ['previousRevision','olderRevisions','reviewNote']) delete post[key];
+  const article = { ...post, savedAt:post.updatedAt };
+  if (workingCopy) {
+    const { _id, submittedAt, ...changes } = workingCopy;
+    Object.assign(article, changes, { edits:submittedAt ? 'submitted' : 'private' });
+  }
+  if (mongoose.isObjectIdOrHexString(post.userId)) article.byline = (await User.findById(post.userId).select('username').lean())?.username;
+  if (article.series) article.seriesLinks = await seriesLinks(article);
+  if (article.format === 'list') article.listMatches = await listMatches(article);
+  return { ...article, content:cleanArticle(article.content) };
+}
 const isPublic = status => status === 'published' || status === 'scheduled';
 
 // Scheduled posts go public by themselves, so a writer losing direct publishing must not leave any behind.
@@ -159,6 +173,8 @@ async function listPosts(req, res, next, visibility) {
     for (const post of posts) {
       if (post.status === 'scheduled') post.status = effectiveStatus(post);
     }
+    if (req.query.view === 'preview' && req.query.postId && visibility !== publishedArticles)
+      return res.json({ posts:await Promise.all(posts.map(previewArticle)) });
     if (compact) {
       const ids = req.user.isAdmin ? posts.map(post=>post.userId).filter(id=>mongoose.isObjectIdOrHexString(id)) : [];
       const authors = ids.length ? await User.find({_id:{$in:ids}}).select('username').lean() : [];

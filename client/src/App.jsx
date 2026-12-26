@@ -20,6 +20,7 @@ import PrivateRoute from "./components/PrivateRoute"
 import AdminPrivateRoute from "./components/AdminPrivateRoute"
 const CreatePost = lazyPage(() => import("./pages/CreatePost"))
 const UpdatePost = lazyPage(() => import("./pages/UpdatePost"))
+const Preview = lazyPage(() => import("./pages/Preview"))
 import PostPage from "./pages/PostPage"
 import ScrollTop from "./components/Scrolltotop"
 import Search from "./pages/Search"
@@ -90,6 +91,7 @@ function App() {
       <Route element={<AdminPrivateRoute />}>
       <Route path="/create-post" element={<CreatePost />} />
       <Route path="/update-post/:postId" element={<UpdatePost />} />
+      <Route path="/preview/:postId" element={<Preview />} />
 
       </Route>
       <Route path="/projects" element={<Navigate to="/" replace />} />
