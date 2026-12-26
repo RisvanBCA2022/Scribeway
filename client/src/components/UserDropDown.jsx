@@ -50,7 +50,8 @@ export function DropdownMenuCheckboxes() {
   }
 
   return (
-    <DropdownMenu>
+    // A modal menu hides the page's scroll bar, which makes the page jump sideways.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label="Account menu"><Avatar>
           <AvatarImage src={currentUser.profilePicture} alt="profilePicture" />
