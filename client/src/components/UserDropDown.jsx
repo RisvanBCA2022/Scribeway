@@ -11,8 +11,22 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
+import { askPath } from "@/lib/signInReturn";
 import { signOutSuccess } from "@/redux/user/userSlice";
+
+// The menu's content is only mounted while it is open, so this checks each time.
+function WriteRequestsLabel() {
+  const [total,setTotal] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/user/write-requests',{signal:controller.signal}).then(response => response.ok ? response.json() : null)
+      .then(data => { if (data && !controller.signal.aborted) setTotal(data.total); }).catch(() => {});
+    return () => controller.abort();
+  },[]);
+  return <>Write requests{total > 0 && ' ('+total+')'}</>;
+}
 
 export function DropdownMenuCheckboxes() {
   const { currentUser } = useSelector((state) => state.user);
@@ -54,6 +68,8 @@ export function DropdownMenuCheckboxes() {
         <DropdownMenuItem asChild><Link to="/dashboard?tab=saved">Reading list</Link></DropdownMenuItem>
         {(currentUser.isAdmin || currentUser.role==='creator') && <><DropdownMenuItem asChild><Link to="/dashboard?tab=posts">Articles</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/create-post">Write an article</Link></DropdownMenuItem></>}
+        {currentUser.isAdmin ? <DropdownMenuItem asChild><Link to="/dashboard?tab=requests"><WriteRequestsLabel/></Link></DropdownMenuItem>
+          : currentUser.role !== 'creator' && <DropdownMenuItem asChild><Link to={askPath}>Write for us</Link></DropdownMenuItem>}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={handleSignout}>
           <LogOut className="mr-2 h-4 w-4 text-[var(--danger)]" />
