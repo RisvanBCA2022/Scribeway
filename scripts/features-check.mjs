@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import bcryptjs from 'bcryptjs';
 import mongoose from 'mongoose';
 import { app } from '../backend/index.js';
 import User from '../backend/models/userModel.js';
@@ -733,7 +734,45 @@ try {
     assert.equal((await request('/api/user/me',newcomer)).canPublish,true);
     await fits();
     await request('/api/post/deletepost/'+waits._id+'/'+boss.user.id,boss,'DELETE');
-    // Asking to write, and the owner's answer, on screen.
+    // Asking to write is offered in the footer and the profile menu. Signing in on the way leads back to the form.
+    const menuItems = async ()=>{
+      await waitFor("!!document.querySelector('[aria-label=\"Account menu\"]')");
+      await evaluate("(()=>{const menu=document.querySelector('[aria-label=\"Account menu\"]');menu.focus();menu.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))})()");
+      await waitFor("document.querySelectorAll('[role=menuitem]').length>3");
+    };
+    const inMenu = text=>"[...document.querySelectorAll('[role=menuitem]')].find(item=>item.textContent==="+JSON.stringify(text)+")";
+    const footerLink = "document.querySelector('footer a[href=\"/dashboard?tab=write\"]')";
+    await User.create({username:'test-asker',email:'asker@example.test',password:bcryptjs.hashSync('harbour-lamp-9',4)});
+    await call('Network.clearBrowserCookies'); await evaluate('localStorage.clear()');
+    await call('Page.navigate',{url:origin+'/how-we-write'});
+    await waitFor("!!document.querySelector('.mast-sign-in') && !!"+footerLink);
+    await fits();
+    await evaluate(footerLink+'.click()');
+    await waitFor("location.pathname==='/sign-in' && !!document.querySelector('input[type=password]')");
+    await fill('input[type=email]','asker@example.test');
+    await fill('input[type=password]','harbour-lamp-9');
+    await evaluate("document.querySelector('input[type=password]').form.requestSubmit()");
+    await waitFor("location.pathname+location.search==='/dashboard?tab=write' && !!document.querySelector('textarea[name=message]')");
+    // The same way back works from an article.
+    const back = await request('/api/post/create',author,'POST',{title:'Way back',customSlug:'way-back',content:'<p>x</p>',status:'published'},201);
+    await call('Network.clearBrowserCookies'); await evaluate('localStorage.clear()');
+    await call('Page.navigate',{url:origin+'/posts/way-back'});
+    await waitFor("!!document.querySelector('.reader-tools a[href=\"/sign-in\"]')");
+    await evaluate("document.querySelector('.reader-tools a[href=\"/sign-in\"]').click()");
+    await waitFor("location.pathname==='/sign-in' && !!document.querySelector('input[type=password]')");
+    await fill('input[type=email]','asker@example.test');
+    await fill('input[type=password]','harbour-lamp-9');
+    await evaluate("document.querySelector('input[type=password]').form.requestSubmit()");
+    await waitFor("location.pathname==='/posts/way-back' && !!document.querySelector('.reader-tools button[aria-pressed]')");
+    await request('/api/post/deletepost/'+back._id+'/'+author.user.id,author,'DELETE');
+    await become(author,'/about');
+    await menuItems();
+    assert.deepEqual(await evaluate("[!!"+footerLink+",!!"+inMenu('Write for us')+",!!"+inMenu('Write requests')+"]"),[false,false,false]);
+    await become(guest,'/settings');
+    await menuItems();
+    await evaluate(inMenu('Write for us')+'.click()');
+    await waitFor("location.search==='?tab=write' && !!document.querySelector('textarea[name=message]')");
+    // The owner's answer, on screen.
     await become(guest,'/about');
     await waitFor("!!document.querySelector('a[href=\"/dashboard?tab=write\"]')");
     await evaluate("document.querySelector('a[href=\"/dashboard?tab=write\"]').click()");
@@ -744,6 +783,9 @@ try {
     await waitFor("document.querySelector('.request-message')?.textContent==='I write about night trains.'");
     await fits();
     await become(boss,'/dashboard?tab=requests');
+    await menuItems();
+    await waitFor('!!'+inMenu('Write requests (1)'));
+    await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
     await waitFor("document.querySelector('.request-list')?.textContent.includes('test-guest') && document.querySelector('.workspace-nav').textContent.includes('Write requests (1)')");
     await fits();
     await press('Approve');
