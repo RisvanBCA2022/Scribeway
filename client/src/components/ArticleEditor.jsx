@@ -7,6 +7,7 @@ import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { createPost, updatePost, fetchPost } from '@/actions/postActions';
 import { articleFormat, formatName, formats } from '@/lib/formats';
+import { colorOfAddress, colorOfFile } from '@/lib/coverColor';
 import { boxHandler } from '@/lib/editorBoxes';
 import { imageAt, insertImages, insertVideo, updateImage } from '@/lib/editorMedia';
 import { imageTypes, maxPickedMB } from '@/lib/shrinkImage';
@@ -90,9 +91,9 @@ export default function ArticleEditor({ id, source }) {
       if (!active) return;
       if (!post) setError('Article unavailable.');
       else if (source) {
-        const { content, category, format, subject, checked, review, tags, description, image, imageAlt, imageCredit } = post;
+        const { content, category, format, subject, checked, review, tags, description, image, imageAlt, imageCredit, imageColor } = post;
         setDraft({ title:'Copy of ' + post.title, status:'draft', content, category, format, subject, checked, review, tags,
-          description, image, imageAlt, imageCredit });
+          description, image, imageAlt, imageCredit, imageColor });
         setNotice('Review the headline and shared images before saving this copy.');
       }
       else setDraft(editorDraft(post));
@@ -159,7 +160,9 @@ export default function ArticleEditor({ id, source }) {
     setFile(null);
     setDirty(true);
     setNotice(src ? 'Cover selected. Save to apply it.' : 'Cover removed. Save to apply it.');
-    setDraft(previous=>({...previous,image:src,imageAlt:alt,imageCredit:credit}));
+    setDraft(previous=>({...previous,image:src,imageAlt:alt,imageCredit:credit,imageColor:''}));
+    // The colour can arrive a moment later. Drop it if the cover has changed again by then.
+    if (src) colorOfAddress(src).then(imageColor => { if (imageColor && mounted.current) setDraft(previous=>previous.image === src ? {...previous,imageColor} : previous); });
   }
   async function addImages(files,index) {
     if (progress !== null || !files.length) return;
@@ -215,7 +218,10 @@ export default function ArticleEditor({ id, source }) {
       const task = await startImageUpload(file, 'covers', user, setProgress);
       if (!mounted.current) { task.cancel(); return; }
       uploadTask.current = task;
-      change('image', await task.done);
+      const [image, imageColor] = await Promise.all([task.done, colorOfFile(file)]);
+      if (!mounted.current) return;
+      setDirty(true); setNotice('');
+      setDraft(previous => ({ ...previous, image, imageColor }));
       setFile(null);
     } catch (err) { setError(err.message || 'Cover upload failed.'); }
     finally { setProgress(null); }
@@ -377,7 +383,7 @@ export default function ArticleEditor({ id, source }) {
         const revision = [draft.previousRevision, ...(draft.olderRevisions || [])][event.target.value];
         if (!revision || (dirty && !window.confirm('Replace unsaved changes with this version?'))) return;
         setDraft(previous => ({ ...previous, title:revision.title, content:revision.content,
-          category:revision.category, format:articleFormat(revision.format), subject:revision.subject || null, checked:revision.checked || null, review:revision.review || null, series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '',
+          category:revision.category, format:articleFormat(revision.format), subject:revision.subject || null, checked:revision.checked || null, review:revision.review || null, series:revision.series || null, tags:revision.tags || [], image:revision.image || '', imageAlt:revision.imageAlt || '', imageCredit:revision.imageCredit || '', imageColor:revision.imageColor || '',
           seoTitle:revision.seoTitle || '', seoDescription:revision.seoDescription || '',
           description:revision.description || '', featured:Boolean(revision.featured) }));
         setDirty(true); setNotice('Previous published copy loaded. Preview and save to apply it.');

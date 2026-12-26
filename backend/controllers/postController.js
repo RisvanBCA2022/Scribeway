@@ -10,6 +10,7 @@ import Post from "../models/postModel.js";
 import { cleanArticle, effectiveStatus, publishedArticles } from '../utils/publication.js';
 import { enabled as readershipEnabled } from './readership.js';
 import { sectionCategories } from '../../shared/topics.js';
+import { isColor } from '../../shared/coverColor.js';
 import { formats } from '../../shared/formats.js';
 import mongoose from 'mongoose';
 
@@ -24,6 +25,10 @@ function articleFields(body = {}) {
       if (typeof body[key] !== 'string') throw errorHandler(400, 'Invalid article field.');
       fields[key] = body[key];
     }
+  }
+  if (body.imageColor !== undefined) {
+    if (body.imageColor && !isColor(body.imageColor)) throw errorHandler(400, 'Invalid cover colour.');
+    fields.imageColor = body.imageColor || '';
   }
   if (fields.status === 'scheduled') {
     const release = new Date(body.publishedAt);
@@ -300,7 +305,7 @@ export const updatepost = async (req, res, next) => {
       // Keep the compatibility field and up to four earlier published snapshots.
       fields.olderRevisions = [existing.previousRevision, ...(existing.olderRevisions || [])]
         .filter(Boolean).slice(0, 4);
-      fields.previousRevision = Object.fromEntries(['title','content','category','format','subject','checked','review','series','tags','image','description','seoTitle','seoDescription','imageAlt','imageCredit','featured','updatedAt'].filter(key => existing[key] != null).map(key => [key,existing[key]]));
+      fields.previousRevision = Object.fromEntries(['title','content','category','format','subject','checked','review','series','tags','image','description','seoTitle','seoDescription','imageAlt','imageCredit','imageColor','featured','updatedAt'].filter(key => existing[key] != null).map(key => [key,existing[key]]));
     }
     const updatePost = await Post.findOneAndUpdate(
       { ...filter, updatedAt: req.body.updatedAt || existing.updatedAt },

@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import ForYou from '@/components/ForYou';
 import { InterestButton } from '@/components/InterestPicker';
 import ContinueGuides from '@/components/ContinueGuides';
+import PostCard from '@/components/PostCard';
 import StoryTile from '@/components/StoryTile';
 import { articlePath, displayDate } from '@/lib/article';
 import { articleFormat, formatName } from '@/lib/formats';
@@ -42,7 +43,8 @@ export default function Home() {
   const [lead, ...rest] = stories || [];
   const others = rest.sort((a,b) => new Date(b.publishedAt || b.createdAt) - new Date(a.publishedAt || a.createdAt));
   const side = others.slice(0, 2);
-  const latest = others.slice(2, 12);
+  const recent = others.slice(2, 6);
+  const latest = others.slice(6, 16);
   const topics = [...new Set((stories || []).map(post => editorialSection(post.category)).filter(topic => topic && topic !== 'uncategorized'))];
 
   function retry() {
@@ -67,9 +69,10 @@ export default function Home() {
           </nav>}
           <ForYou shown={[lead, ...side].map(post => post._id)} />
           <div className="home-lists">
-            {latest.length > 0 && <section aria-labelledby="latest-heading">
+            {recent.length > 0 && <section aria-labelledby="latest-heading">
               <div className="section-heading"><h2 id="latest-heading">Latest</h2><Link className="text-action" to="/search">Browse everything <ArrowRight size={16} aria-hidden="true" /></Link></div>
-              <ul className="latest-list">{latest.map(post => {
+              <div className="results-grid recent-grid">{recent.map(post => <PostCard key={post._id} post={post} />)}</div>
+              {latest.length > 0 && <ul className="latest-list">{latest.map(post => {
                 const published = post.publishedAt || post.createdAt;
                 return <li key={post._id}>
                   <span className="latest-format"><span className="swatch" data-format={articleFormat(post.format)} aria-hidden="true" />{formatName(post.format)}</span>
@@ -77,7 +80,7 @@ export default function Home() {
                   <span className="latest-topic">{typeof post.score === 'number' && <strong>{post.score}<span className="sr-only"> out of 10</span></strong>} {topicName(post.category)}</span>
                   <time dateTime={published}>{displayDate(published)}</time>
                 </li>;
-              })}</ul>
+              })}</ul>}
             </section>}
             <ContinueGuides />
           </div>

@@ -24,7 +24,7 @@
 .post-content li + li { margin-top: .28em; }
 .post-content li :where(ul, ol, p) { margin-bottom: 0; }
 .post-content a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .16em; }
-.post-content blockquote { padding: .2em 0 .2em 1em; border-inline-start: 6px solid var(--ink); font-size: 1.1em; line-height: 1.5; }
+.post-content blockquote { padding: .2em 0 .2em 1em; border-inline-start: 6px solid var(--page-accent, var(--ink)); font-size: 1.1em; line-height: 1.5; }
 .post-content :where(code, pre, kbd) { font: 400 .82em/1.65 var(--mono); }
 .post-content :not(pre) > code { padding: .1em .3em; background: var(--soft-surface); }
 .post-content pre {
@@ -111,14 +111,11 @@
 
 /* Review verdict */
 .review-panel { display: grid; gap: 24px; font: 500 16px/1.5 var(--sans); overflow-wrap: anywhere; }
-.review-verdict { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
-.review-score span { font: 800 clamp(84px, 9vw, 120px)/.8 var(--head); letter-spacing: -.06em; }
-.review-score small { margin-inline-start: 6px; color: var(--muted-ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
-.review-line { flex-basis: 100%; font: 700 24px/1.2 var(--head); letter-spacing: -.02em; }
+.review-line { font: 800 30px/1.1 var(--head); letter-spacing: -.02em; }
 .review-panel :is(ul, dl) { margin: 0; padding: 0; }
 .review-parts { display: grid; gap: 14px; list-style: none; }
 .review-parts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-weight: 600; }
-.review-parts .meter { grid-column: 1 / -1; }
+.review-parts .meter { --meter: var(--page-accent, var(--ink)); grid-column: 1 / -1; }
 .review-panel h2 { margin: 0 0 6px; font: 800 21px/1.2 var(--head); letter-spacing: -.02em; }
 .review-panel .review-points { padding-inline-start: 20px; list-style: disc; }
 .review-points li + li { margin-top: 4px; }

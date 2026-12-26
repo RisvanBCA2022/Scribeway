@@ -2,6 +2,7 @@ import T from 'prop-types';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Loading from '@/components/Loading';
+import ScoreRing from '@/components/ScoreRing';
 import PostCard from '@/components/PostCard';
 import ErrorPage from '@/components/ErrorPage';
 import { articleFormat, formatName, formatPlural, formats } from '@/lib/formats';
@@ -40,9 +41,9 @@ function SubjectPage({ slug }) {
     : <Loading label="Loading posts" shape="cards" count={3} />}</main>;
   const groups = formats.map(format => [format, subject.posts.filter(post => articleFormat(post.format) === format)]).filter(([, posts]) => posts.length);
   return <main id="main-content" tabIndex={-1} className="utility-page">
-    <header className="listing-lead subject-lead" data-format={subject.score === undefined ? undefined : 'review'}>
+    <header className="listing-lead subject-lead">
       <div><h1>{subject.name}</h1><p>{groups.map(([format, posts]) => posts.length + ' ' + (posts.length === 1 ? formatName(format) : formatPlural(format)).toLowerCase()).join(', ')}</p></div>
-      {subject.score !== undefined && <p className="subject-score"><strong>{subject.score}<span className="sr-only"> out of 10</span></strong>{subject.verdict && <span>{subject.verdict}</span>}</p>}
+      {subject.score !== undefined && <div className="subject-score"><ScoreRing score={subject.score} />{subject.verdict && <strong>{subject.verdict}</strong>}</div>}
     </header>
     {/* A few posts fit in one row of cards. Headings help once there are more. */}
     {subject.posts.length <= 6 ? <div className="results-grid subject-group">{groups.flatMap(([, posts]) => posts).map(post => <PostCard key={post._id} post={post} heading="h2" />)}</div>

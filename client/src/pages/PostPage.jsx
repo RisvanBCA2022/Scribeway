@@ -2,7 +2,7 @@ import { articleMetadata, articleSchema } from '../../../shared/articleMetadata'
 import T from 'prop-types';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import ArticleCover from '@/components/ArticleCover';
+import { coverColors } from '@/lib/coverColor';
 import ArticleBody from '@/components/ArticleBody';
 import CommentSection from '@/components/CommentSection';
 import ReviewPanel, { ReviewFacts } from '@/components/ReviewPanel';
@@ -96,10 +96,9 @@ function ArticleReader({ slug }) {
   const review = post.format === 'review' && post.review;
   return (
     <main id="main-content" tabIndex={-1} className="reader-page">
-      <article data-side={review ? 'review' : post.format === 'guide' ? 'guide' : undefined}>
+      <article style={coverColors(post.imageColor) || undefined} data-side={review ? 'review' : post.format === 'guide' ? 'guide' : undefined}>
         <ReaderHeading post={post} />
         <ReaderTools post={post}/>
-        <ArticleCover post={post} priority className="reader-cover" />
         {post.imageCredit && <p className="cover-credit">{post.imageCredit}</p>}
         <div className="reader-columns">
           {review && <ReviewPanel review={review} />}

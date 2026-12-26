@@ -19,6 +19,8 @@ const photos = {
   beans:'1447933601403-0c6688de566e', cups:'1495474472287-4d71bcdd2085', kyoto:'1493976040374-85c8e12f0c0e', fuji:'1528164344705-47542687000d',
   maples:'1545569341-9eb8b30979d9', aurora:'1531366936337-7c912a4589a7', peaks:'1506905925346-21bda4d32df4', path:'1441974231531-c6227db76b6e',
 };
+// The main colour of each cover, as the editor would find it.
+const colors = { castle:'#ba845e', alley:'#36e2d5', path:'#baaa5e', neon:'#4597d3', horse:'#5e9bba', ramen:'#e29436', beans:'#d56b44', bread:'#ba855e', kyoto:'#d36d45', aurora:'#4e88ca', cars:'#36bce2', hills:'#bab05e' };
 const photo = name => 'https://images.unsplash.com/photo-' + photos[name] + '?auto=format&fit=crop&w=1600&q=80';
 const picture = (name, alt) => '<img src="' + photo(name) + '" alt="' + alt + '">';
 const gallery = (...items) => '<p class="box-gallery">' + items.map(item => picture(...item)).join('') + '</p>';
@@ -127,7 +129,7 @@ try {
     let added = 0;
     for (const [index, { image, alt, tags, slug, content, ...post }] of posts.entries()) {
       if (await Post.exists({ $or:[{ slug }, { title:post.title }] })) { console.log('Skipped, already there: ' + slug); continue; }
-      const body = { ...post, customSlug:slug, content:content + label, image:photo(image), imageAlt:alt, imageCredit:'Unsplash', tags:[...tags,'sample'], status:'published' };
+      const body = { ...post, customSlug:slug, content:content + label, image:photo(image), imageAlt:alt, imageCredit:'Unsplash', imageColor:colors[image], tags:[...tags,'sample'], status:'published' };
       const saved = await new Promise((resolve, reject) => createpost({ body, user:{ id:owner.id, isAdmin:true, role:'admin', canPublish:true } },
         { status() { return this; }, json:resolve }, reject));
       // Spread the dates so the lists look natural.

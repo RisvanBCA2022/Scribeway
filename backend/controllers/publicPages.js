@@ -138,7 +138,7 @@ export async function publicPage(req, res, next) {
     const seriesNav = post.series ? '<nav aria-label="Series">'+escape(post.series.name)+' - Part '+post.series.part+
       [links.previous,links.next].filter(Boolean).map(item=>' <a href="'+articlePath(item.slug)+'">'+escape(item.title)+'</a>').join('')+'</nav>' : '';
     const seed = { format:post.format, subject:post.subject, checked:post.checked, review:post.review, series:post.series, seriesLinks:links, seoTitle:post.seoTitle, seoDescription:post.seoDescription, userId:post.userId, _id:post._id, title:post.title, slug, tags:post.tags, category:post.category, image:post.image, imageAlt:post.imageAlt,
-      imageCredit:post.imageCredit, byline, description:post.description, createdAt:post.createdAt, updatedAt:post.updatedAt, publishedAt:published, measureReads:readershipEnabled() };
+      imageCredit:post.imageCredit, imageColor:post.imageColor, byline, description:post.description, createdAt:post.createdAt, updatedAt:post.updatedAt, publishedAt:published, measureReads:readershipEnabled() };
     const initial = '<script type="application/json" id="initial-article">' + JSON.stringify(seed).replaceAll('<', '\\u003c') + '</script>';
     res.send(renderShell(template, pageTitle(title), meta,
       '<main class="mx-auto max-w-2xl p-3"><a href="/">' + escape(publicSite().name) + '</a><article><h1>' + escape(post.title) +

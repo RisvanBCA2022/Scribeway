@@ -838,6 +838,11 @@ try {
       await fill('select[name=section]','+new');
       await waitFor("document.activeElement?.name==='new-section'");
       await fill('input[name=new-section]','Harbour Life');
+      // The article takes its accent from the cover.
+      await evaluate("(()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=80;const pen=canvas.getContext('2d');pen.fillStyle='#101214';pen.fillRect(0,0,80,80);pen.fillStyle='#1f9e8f';pen.fillRect(0,0,80,30);canvas.toBlob(blob=>{const list=new DataTransfer();list.items.add(new File([blob],'teal.png',{type:'image/png'}));const input=document.querySelector('input[accept=\"image/*\"]');input.files=list.files;input.dispatchEvent(new Event('change',{bubbles:true}))})})()");
+      await waitFor("[...document.querySelectorAll('button')].some(button=>button.textContent==='Upload cover' && !button.disabled)");
+      await press('Upload cover');
+      await waitFor("/\"imageColor\":\"#[0-9a-f]{6}\"/.test(Object.values(sessionStorage).join())");
       await fill('.headline-input','Harbour in pictures');
       await visibility('published');
       await submit();
@@ -854,6 +859,8 @@ try {
       await fits();
       const {posts:[pictures]} = await request('/api/post/getposts?slug=harbour-in-pictures');
       assert.equal(pictures.category,'harbour life');
+      assert.match(pictures.imageColor,/^#[0-9a-f]{6}$/);
+      assert.ok(await evaluate("getComputedStyle(document.querySelector('.reader-page article')).getPropertyValue('--page-accent').trim().startsWith('#')"));
       assert.ok(pictures.content.includes('class="box-gallery"') && !pictures.content.includes('iframe'));
       const lesson = await request('/api/post/create',author,'POST',{title:'Notes on loops',customSlug:'loops',status:'published',
         content:'<h2>Loop</h2><p>Harbour lights</p><pre>\nfunction lamp(count) {\n  // light "them" &lt;b&gt;\n  for (let i = 0; i &lt; count; i++) console.log("on", i);\n  return true;\n}\n</pre><p><a href="https://youtu.be/dQw4w9WgXcQ">Named link</a></p>'},201);
@@ -985,7 +992,7 @@ try {
     await call('Page.navigate',{url:origin+'/settings#interests'});
     await waitFor("document.querySelector('.interest-picker input[value=lighting]')?.checked && scrollY>0 && document.querySelector('#interests input').getBoundingClientRect().bottom<innerHeight");
     await call('Page.navigate',{url:origin+'/posts/lamp-review'});
-    await waitFor("!!document.querySelector('a.reader-subject') && [...document.querySelectorAll('.comment-actions button')].some(button=>button.textContent==='Report')");
+    await waitFor("document.querySelector('.reader-lead .score-ring[data-band=high]')?.textContent==='9 out of 10' && !!document.querySelector('a.reader-subject') && [...document.querySelectorAll('.comment-actions button')].some(button=>button.textContent==='Report')");
     await press('Report');
     await waitFor("!!document.querySelector('dialog[open] input[name=report-reason]')");
     await fits();
@@ -994,7 +1001,7 @@ try {
     await press('Send report');
     await waitFor("!document.querySelector('dialog[open]') && document.querySelector('.comment-actions').textContent.includes('Reported. Thank you.')");
     await evaluate("document.querySelector('a.reader-subject').click()");
-    await waitFor("location.pathname==='/subjects/storm-lamp' && document.querySelector('.subject-score')?.textContent.includes('Bright') && document.querySelectorAll('.subject-group .story-card').length===2 && document.title.startsWith('Storm Lamp')");
+    await waitFor("location.pathname==='/subjects/storm-lamp' && document.querySelector('.subject-score .score-ring')?.textContent==='9 out of 10' && document.querySelector('.subject-score').textContent.includes('Bright') && document.querySelectorAll('.subject-group .story-card').length===2 && document.title.startsWith('Storm Lamp')");
     await fits();
     await become(boss,'/dashboard?tab=comments');
     await waitFor("document.querySelector('.comment-reports')?.textContent.includes('Rude words') && document.querySelector('.workspace-nav').textContent.includes('Comments (1)')");

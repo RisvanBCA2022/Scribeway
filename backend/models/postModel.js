@@ -33,6 +33,8 @@ const editorialFields = {
   description: { type:String, maxlength:400 },
   imageAlt: { type:String, maxlength:300 },
   imageCredit: { type:String, maxlength:200 },
+  // The cover's main colour, or empty for the ordinary accent.
+  imageColor: { type:String, maxlength:7 },
   tags: { type:[String], default:undefined },
   featured: Boolean,
 };
