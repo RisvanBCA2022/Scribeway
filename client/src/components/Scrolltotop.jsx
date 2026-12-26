@@ -7,7 +7,10 @@ export default function ScrollTop() {
   useEffect(() => {
     if (pathname !== first.current) document.documentElement.dataset.visited = '';
   }, [pathname]);
+  const arrived = useRef(false);
   useEffect(() => {
+    // The browser puts a reloaded page back where the reader was.
+    if (!arrived.current) { arrived.current = true; return; }
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
 

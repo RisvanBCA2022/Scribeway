@@ -889,6 +889,66 @@ try {
       cloud.closeAllConnections(); cloud.close();
       await request('/api/site',boss,'PUT',site);
     }
+    // Header panels, Trending and News on screen.
+    const catalog = [];
+    for (const [title,format,subject,more] of [['Port news','news','Harbour Night'],['Harbour score','review','Harbour Night',{review:{kind:'game',score:8.5}}],['Harbour help','guide','harbour night'],['Lantern help','guide','Lantern Road'],['Plain essay','essay']])
+      catalog.push(await request('/api/post/create',author,'POST',{title,content:'<p>x</p>',category:'gaming',format,subject,status:'published',...more},201));
+    await request('/api/post/create',author,'POST',{title:'Secret guide',content:'<p>x</p>',format:'guide',subject:'Unannounced Game',status:'draft'},201).then(post=>catalog.push(post));
+    const offered = await request('/api/post/menu');
+    assert.ok(offered.formats[0]==='news' && !JSON.stringify(offered).includes('Unannounced'));
+    assert.deepEqual(offered.menus.guide.slice(0,2).map(item=>item.name),['Lantern Road','Harbour Night']);
+    await request('/api/site',boss,'PUT',{...site,trending:[{label:'Bad',url:'//evil.test'}]},400);
+    await become(boss,'/dashboard?tab=site');
+    await waitFor("!!document.querySelector('input[name=trending-label-0]')");
+    await fill('input[name=trending-label-0]','Best guides');
+    await fill('input[name=trending-url-0]','/guides');
+    await fill('textarea[name=menuPins]','harbour NIGHT');
+    await press('Save site settings');
+    await waitFor("document.querySelector('.site-settings').textContent.includes('Saved. Visitors') && !document.querySelector('.trending')");
+    assert.equal((await request('/api/post/menu')).menus.guide[0].name,'Harbour Night');
+    await become(guest,'/about');
+    await call('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+    await waitFor("document.querySelector('.trending a')?.getAttribute('href')==='/guides' && !!document.querySelector('[data-menu=guide]')");
+    const shut = "!document.querySelector('.menu-panel:not([hidden])')";
+    await evaluate("document.querySelector('[data-menu=guide]').focus();document.querySelector('[data-menu=guide]').click()");
+    await waitFor("document.querySelector('#menu-guide:not([hidden]) .menu-blocks a')?.textContent.includes('Harbour Night')");
+    assert.ok(await evaluate("(()=>{const box=document.querySelector('#menu-guide').getBoundingClientRect();return box.left>=0 && box.right<=innerWidth && box.top>=document.querySelector('.publication-mast').offsetHeight-3})()"));
+    await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await waitFor(shut+" && document.activeElement.dataset.menu==='guide'");
+    const point = selector=>evaluate("(()=>{const box=document.querySelector("+JSON.stringify(selector)+").getBoundingClientRect();return {x:box.x+box.width/2,y:box.y+box.height/2}})()").then(place=>call('Input.dispatchMouseEvent',{type:'mouseMoved',...place}));
+    await point('.menu-item:has([data-menu=review])');
+    await waitFor("document.querySelector('#menu-review:not([hidden])')?.textContent.includes('8.5')");
+    await point('[data-menu=more]');
+    await waitFor("!!document.querySelector('#menu-more:not([hidden]) a[href=\"/essays\"]') && document.querySelector('#menu-review').hidden");
+    assert.ok(await evaluate("document.querySelector('#menu-more').getBoundingClientRect().right<=innerWidth && document.documentElement.scrollWidth<=innerWidth"));
+    await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:640,y:700});
+    await waitFor(shut);
+    await fits();
+    await call('Emulation.setDeviceMetricsOverride',{width:320,height:700,deviceScaleFactor:1,mobile:false});
+    await waitFor('innerWidth===320');
+    await evaluate("document.querySelector('.mast-menu').click();document.querySelector('[data-menu=review]').click()");
+    await waitFor("document.querySelector('#menu-review:not([hidden]) .menu-blocks a').offsetHeight>=44 && document.documentElement.scrollWidth<=innerWidth");
+    await evaluate("document.querySelector('#menu-review .menu-blocks a').click()");
+    await waitFor("location.pathname==='/subjects/harbour-night' && document.querySelector('#publication-nav').offsetHeight===0");
+    await call('Page.navigate',{url:origin+'/news'});
+    await waitFor("document.querySelector('h1')?.textContent==='News' && document.querySelector('.story-card')?.textContent.includes('Port news')");
+    await request('/api/site',boss,'PUT',site);
+    for (const post of catalog) await request('/api/post/deletepost/'+post._id+'/'+boss.user.id,boss,'DELETE');
+    console.log('Passed header panels by mouse, keyboard and phone, trending links and news.');
+    // A reload shows nothing half-made, needs no second request for the menus, and keeps the reader's place.
+    await call('Emulation.setDeviceMetricsOverride',{width:1280,height:500,deviceScaleFactor:1,mobile:false});
+    await call('Page.navigate',{url:origin+'/posts/road'});
+    await waitFor("!!document.querySelector('.reader-tools') && !document.documentElement.hasAttribute('data-starting')");
+    assert.equal(await evaluate("performance.getEntriesByType('resource').filter(entry=>entry.name.endsWith('/api/post/menu')).length"),0);
+    assert.match(await evaluate("document.querySelector('.reading-progress').style.transform || getComputedStyle(document.querySelector('.reading-progress')).transform"),/scaleX\(0|matrix\(0/);
+    await evaluate('scrollTo(0,400)');
+    await waitFor('scrollY===400');
+    await call('Page.reload');
+    await waitFor("performance.getEntriesByType('navigation')[0].type==='reload' && !!document.querySelector('.reader-tools')");
+    await delay(400);
+    assert.ok(await evaluate('scrollY')>300,'a reload keeps the place');
+    await evaluate("document.querySelector('.publication-brand').click()");
+    await waitFor("location.pathname==='/' && scrollY===0");
     // The header stays in view and looks the same on phones for everyone.
     const bars = [];
     for (const [actor,path] of [[null,'/posts/road'],[guest,'/posts/road'],[guest,'/dashboard?tab=profile'],[boss,'/about']]) {
@@ -973,6 +1033,7 @@ try {
   }));
   await Post.collection.insertMany(items);
   const home = await request('/');
+  assert.deepEqual(JSON.parse(home.match(/id="site-menu">(.*?)<\/script>/s)[1]),await request('/api/post/menu'));
   const seeded = JSON.parse(home.match(/id="initial-home">(.*?)<\/script>/s)[1]);
   assert.deepEqual(seeded.map(post=>post._id),(await request('/api/post/cards?limit=30&featured=first')).posts.map(post=>post._id));
   assert.ok(seeded[0].excerpt!==undefined && seeded[1].excerpt===undefined && !seeded.some(post=>post.title==='Journal 1' || post.userId || post.content));

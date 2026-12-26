@@ -4,7 +4,7 @@ import { verifyToken } from '../utils/verifyUser.js'
 import { workspacePosts, createpost, deletepost, getposts, updatepost } from '../controllers/postController.js'
 
 import { listCards, availableSections } from '../controllers/discovery.js';
-import { readSubject } from '../controllers/subjects.js';
+import { readMenu, readSubject } from '../controllers/subjects.js';
 import { requestLimit } from '../utils/requestLimit.js';
 import { record, report } from '../controllers/readership.js';
 const router=express.Router()
@@ -15,6 +15,7 @@ router.get('/readership', verifyToken, publisher, report);
 router.get('/cards', listCards);
 router.get('/sections', availableSections);
 router.get('/subject/:subject', readSubject);
+router.get('/menu', readMenu);
 
 router.post('/create',verifyToken,publisher,writeLimit,createpost)
 router.get('/media',verifyToken,publisher,requestLimit(60,60000),mediaLibrary)

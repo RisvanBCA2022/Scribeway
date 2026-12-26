@@ -30,7 +30,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .mast-top { height: 100%; display: flex; align-items: center; gap: 8px 32px; }
 .publication-brand { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font: 800 28px/1.1 var(--head); letter-spacing: -.04em; width: fit-content; }
 .publication-mast .publication-brand { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; line-height: 44px; text-overflow: ellipsis; white-space: nowrap; }
-.publication-mast nav { display: flex; flex: 1 0 auto; gap: 0 24px; }
+.publication-mast nav { display: flex; flex: 1 0 auto; align-items: center; gap: 0 14px; }
 .publication-mast nav .menu-only { display: none; }
 .publication-mast nav a { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 16px; font-weight: 600; text-underline-offset: .35em; text-decoration-thickness: 3px; }
 .publication-mast nav a[aria-current] { font-weight: 800; text-decoration: underline; }
@@ -43,6 +43,42 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .mast-sign-in { padding-inline: 12px; font-size: 16px; font-weight: 700; }
 .mast-sign-in:hover, .icon-action:hover, .icon-action[aria-current] { background: var(--ink); color: var(--paper); }
 .mast-actions .mast-menu { display: none; }
+
+/* Header panels: a tile in the format's colour beside square blocks */
+.menu-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; min-height: 48px; font-size: 16px; font-weight: 600; }
+.menu-toggle svg { flex: none; transition: transform .15s ease-out; }
+.menu-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.menu-toggle:hover, .menu-toggle[aria-expanded="true"] { color: var(--accent-ink); }
+.menu-panel a { min-height: 44px; }
+.publication-mast .menu-all { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--tile); color: var(--tile-ink); --focus: var(--tile-ink); font: 800 20px/1.2 var(--head); letter-spacing: -.02em; }
+.menu-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.publication-mast .menu-blocks a { justify-content: space-between; height: 100%; min-height: 52px; padding: 8px 12px; background: var(--soft-surface); line-height: 1.25; overflow-wrap: anywhere; }
+.publication-mast .menu-blocks a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
+.menu-blocks strong { flex: none; font: 800 20px/1 var(--head); letter-spacing: -.03em; }
+.menu-panel[data-format] > .menu-blocks { margin-top: 0; }
+.menu-more { display: grid; gap: 12px; align-items: start; }
+.menu-more p { margin-bottom: 8px; color: var(--muted-ink); font-size: 14px; font-weight: 700; }
+
+/* Trending: the owner's picks, as a row of blocks */
+.trending-inner { display: flex; align-items: center; gap: 16px; width: min(calc(100% - 2 * var(--gutter)), var(--page-width)); margin-inline: auto; padding-top: 16px; }
+.trending strong { flex: none; font: 800 18px/1 var(--head); letter-spacing: -.02em; }
+.trending ul { display: flex; gap: 8px; min-width: 0; padding-block: 4px; overflow-x: auto; scrollbar-width: none; }
+.trending ul::-webkit-scrollbar { display: none; }
+.trending li { flex: none; }
+.trending a { display: flex; align-items: center; min-height: 40px; padding: 6px 14px; border-inline-start: 6px solid #FFC53D; background: var(--surface); font-size: 15px; font-weight: 700; }
+.trending li:nth-child(4n+2) a { border-color: #1B7048; }
+.trending li:nth-child(4n+3) a { border-color: #F5BCD3; }
+.trending li:nth-child(4n+4) a { border-color: #2349B8; }
+.trending a:hover { background: var(--ink); color: var(--paper); }
+.menu-settings { display: grid; gap: 14px; min-width: 0; padding: 16px; border: 2px solid var(--control-border); }
+.menu-settings legend { padding-inline: 8px; font-weight: 800; }
+.trending-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+
+/* Before the app starts: an empty header bar, then the plain page if starting is slow. */
+[data-starting] #root { animation: show-plain 0s 1.5s both; }
+[data-starting] body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--mast-height); border-bottom: 2px solid var(--ink); background: var(--surface); animation: hide-bar 0s 1.5s both; }
+@keyframes show-plain { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes hide-bar { from { visibility: visible; } to { visibility: hidden; } }
 
 /* Buttons and links */
 .solid-action {
@@ -143,7 +179,7 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 main:has(> .loading:only-child) { min-height: 100vh; }
 .cover-credit { margin-top: 8px; color: var(--muted-ink); font-size: 15px; }
 .reader-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0 24px; padding-block: 8px; border-bottom: 1px solid var(--rule); font-size: 16px; overflow-wrap: anywhere; }
-.reading-progress { position: fixed; inset: 0 0 auto; height: 5px; background: var(--accent-ink); transform-origin: left; pointer-events: none; z-index: 45; }
+.reading-progress { position: fixed; inset: 0 0 auto; height: 5px; background: var(--accent-ink); transform: scaleX(0); transform-origin: left; pointer-events: none; z-index: 45; }
 .filter-panel summary, .article-outline summary, .editor-seo summary { cursor: pointer; width: fit-content; font-weight: 700; padding: 10px 0; }
 .article-outline { margin-block: 24px; padding: 8px 20px; background: var(--soft-surface); }
 .article-outline a { display: inline-block; padding-block: 10px; color: var(--accent-ink); text-decoration: underline; text-underline-offset: .18em; }
@@ -425,12 +461,29 @@ main:has(> .loading:only-child) { min-height: 100vh; }
 .media-selection { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .media-selection :is(label, p) { flex-basis: 100%; }
 
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
   :root { --mast-height: 66px; }
   /* The menu opens over the page, so the header keeps its height. */
   .publication-mast nav { display: none; position: absolute; top: 100%; inset-inline: 0; max-height: calc(100dvh - var(--mast-height)); padding: 8px var(--gutter) 16px; overflow-y: auto; border-bottom: 2px solid var(--ink); background: var(--surface); }
   .publication-mast nav[data-open="true"] { display: grid; }
   .mast-actions .mast-menu { display: inline-flex; }
+  .publication-mast nav > a, .menu-item > a { width: 100%; }
+  .menu-item { display: grid; grid-template-columns: minmax(0, 1fr) 48px; }
+  .menu-item > .menu-word { grid-column: 1 / -1; justify-content: space-between; padding-inline: 0 15px; }
+  .menu-panel { grid-column: 1 / -1; padding-block: 4px 16px; }
+  .publication-mast .menu-all { min-height: 48px; margin-bottom: 8px; }
+}
+@media (min-width: 1181px) {
+  .menu-item { position: relative; display: flex; align-items: center; height: var(--mast-height); }
+  .menu-panel { position: absolute; top: 100%; left: -16px; width: max-content; max-width: 620px; border: 2px solid var(--ink); background: var(--surface); }
+  .menu-panel[data-format] { display: grid; grid-template-columns: 170px minmax(300px, 1fr); }
+  .menu-panel:not([data-format]) { left: auto; right: -16px; width: 560px; padding: 20px; }
+  .menu-panel[hidden] { display: none; }
+  .menu-panel[data-format] .menu-blocks { padding: 16px; }
+  .publication-mast .menu-all { flex-direction: column; align-items: flex-start; min-height: 170px; padding: 18px; font-size: 24px; line-height: 1.1; }
+  .menu-more { grid-template-columns: 170px minmax(0, 1fr); gap: 24px; }
+}
+@media (max-width: 960px) {
   .home-lists, .settings-grid, .editor-grid, .workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace-nav { display: flex; flex-wrap: wrap; gap: 12px 32px; }
   .workspace-nav .workspace-group.workspace-group { margin-top: 0; }
@@ -511,6 +564,9 @@ main:has(> .loading:only-child) { min-height: 100vh; }
   .block-loader > span:nth-child(3) { animation-delay: .24s; }
   .block-loader > span:nth-child(4) { animation-delay: .36s; }
 }
+
+/* A cover that arrives quickly never shows the drawing first. */
+.article-cover[data-loading="true"] .format-art { animation: show-late .2s ease-out .6s both; }
 
 /* Light movement. It starts once something is ready, so nothing waits for it. */
 @media (prefers-reduced-motion: no-preference) {

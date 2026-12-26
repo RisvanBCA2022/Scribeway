@@ -17,7 +17,7 @@ const response = () => ({ status() { return this; }, json(value) { this.value = 
 const query = value => ({ select:() => ({ lean:async () => value }) });
 
 test('every format has a page address that leads back to it', () => {
-  assert.deepEqual(formats.map(formatPath),['/reviews','/guides','/tutorials','/essays','/articles']);
+  assert.deepEqual(formats.map(formatPath),['/news','/reviews','/guides','/tutorials','/essays','/articles']);
   for (const format of formats) assert.equal(formatFromPath(formatPath(format) + '/'),format);
   assert.equal(formatFromPath('/topics/reviews'),undefined);
   assert.equal(topicPath('board games & more'),'/topics/board%20games%20%26%20more');

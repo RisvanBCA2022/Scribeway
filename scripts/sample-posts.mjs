@@ -98,6 +98,12 @@ const posts = [
     description:'One bag, warm feet and room left for a second jumper.',
     content:p('Cold is easier to pack for than rain. Think in thin layers, keep one set dry, and spend your money on socks.') + h('The short list') + table([['Item','How many'],['Wool base layers','2'],['Thick socks','4 pairs'],['Fleece','1'],['Windproof shell','1'],['Gloves with liners','1 pair']]) +
       h('Seeing the lights') + p('Get away from town, let your eyes adjust for twenty minutes, and bring something hot to drink. Clear skies matter more than anything else.') + gallery(['aurora','Northern lights over a snowy field'],['peaks','Snowy peaks above the clouds']) + h('Leave at home') + p('Jeans, a heavy tripod you will not carry, and any plan that needs the weather to agree.') },
+  { slug:'sample-news-winter-list', title:'What we are playing this winter', format:'news', category:'gaming', subject:'Cyberpunk 2077', tags:['winter'], image:'cars', alt:'Cars waiting at a junction at night',
+    description:'A short list for long evenings, starting with a return to Night City.',
+    content:p('The evenings are long, so we picked a few games worth sinking into. First on the list is another trip through Night City, this time on foot.','Tell us in the comments what you are playing.') },
+  { slug:'sample-news-photo-week', title:'Photo week: send us your best view of the Continent', format:'news', category:'gaming', subject:'The Witcher 3: Wild Hunt', tags:['community'], image:'hills', alt:'Clouds over green hills',
+    description:'Share a picture from your own journey and we will talk about our favourites.',
+    content:p('Some of the best moments in a big game happen when you stop walking. This week we want to see yours.','Post a link to your picture in the comments and say where you were standing.') },
 ];
 
 const action = process.argv[2];

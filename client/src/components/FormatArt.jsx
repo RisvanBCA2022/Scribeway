@@ -3,6 +3,11 @@ import { articleFormat } from '@/lib/formats';
 
 // Decorative drawings for posts without a cover. Colours are chosen for each format's tile.
 const drawings = {
+  news: <>
+    <rect x="52" y="30" width="150" height="100" fill="#FFFFFF" />
+    {[210,170,190].map((width, index) => <rect key={index} x="226" y={34 + index * 36} width={width} height="18" fill={index === 0 ? '#FFC53D' : '#FFFFFF'} />)}
+    <circle cx="127" cy="80" r="28" fill="#15171C" />
+  </>,
   review: <>
     <circle cx="372" cy="62" r="40" fill="#FFF4D2" />
     {[34,58,46,84,70,112].map((height, index) => <rect key={index} x={44 + index * 46} y={160 - height} width="34" height={height} fill={index === 5 ? '#FFFFFF' : '#15171C'} />)}

@@ -15,6 +15,8 @@
       // Apply reading settings before the first paint. PreferencesProvider validates them afterwards.
       (function () {
         var root = document.documentElement, saved = {};
+        // Hides the plain version of the page until the app draws it. The stylesheet shows it again if that takes long.
+        root.setAttribute('data-starting', '');
         try { saved = JSON.parse(localStorage.getItem('scribeway-reading')) || { theme: localStorage.getItem('vite-ui-theme') }; } catch (error) { /* Use the defaults. */ }
         var theme = saved.theme;
         if (['light', 'dark', 'dim'].indexOf(theme) < 0) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

@@ -65,6 +65,7 @@
 
 /* Format colours stay the same in every theme. */
 [data-format] { --tile: #A7C4D9; --tile-ink: #15171C; }
+[data-format="news"] { --tile: #C8371B; --tile-ink: #FFFFFF; }
 [data-format="review"] { --tile: #FFC53D; }
 [data-format="guide"] { --tile: #1B7048; --tile-ink: #FFFFFF; }
 [data-format="tutorial"] { --tile: #2349B8; --tile-ink: #FFFFFF; }

@@ -15,6 +15,8 @@ Paths in code spans are relative to the repository root. Start with the row clos
 | Change comment reports | `ReportComment.jsx`, `CommentReports.jsx` | `backend/controllers/commentReports.js` |
 | Change reader interests | `client/src/lib/interests.js`, `InterestPicker.jsx`, `ForYou.jsx` | `shared/interests.js`, `backend/controllers/interests.js`, `interestFilter` in `discovery.js` |
 | Change game and subject pages | `client/src/pages/Subject.jsx` | `shared/subjects.js`, `backend/controllers/subjects.js` |
+| Change header menus or Trending | `Navbar.jsx`, `HeaderMenu.jsx`, `Trending.jsx`, `MenuSettings.jsx` | `publicMenu` in `backend/controllers/subjects.js`, `shared/site.js`, `backend/tests/menu.test.js` |
+| Add or change a post type | `client/src/theme.css` for its colour, `FormatArt.jsx` for its drawing | `shared/formats.js` |
 | Change loading placeholders | `client/src/components/Loading.jsx` | The home page gets its first stories in `initial-home` from `publicPages.js`, so it needs no placeholder on a first visit. |
 | Change light animations | End of `client/src/editorial.css`, `Scrolltotop.jsx` for the page fade | None. Movement must never delay content and stays off for reduced motion. |
 | Change images, galleries, videos or code in articles | `client/src/lib/editorMedia.js`, `video.js`, `articleMarkup.js`, `highlight.js`, `client/src/components/EditorMedia.jsx`, `ImageViewer.jsx` | `backend/utils/publication.js`, `backend/tests/rich-articles.test.js` |

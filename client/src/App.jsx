@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react"
+import { lazy, Suspense, useEffect, useLayoutEffect } from "react"
 import { BrowserRouter,Routes,Route,Navigate } from "react-router-dom"
 import Home from "./pages/Home"
 import About from "./pages/About"
@@ -14,6 +14,7 @@ import Header from "./components/Navbar"
 import SiteProvider from './components/SiteProvider'
 import PreferencesProvider from './components/PreferencesProvider'
 import { Toaster } from "react-hot-toast"
+import Trending from './components/Trending'
 import Footer from "./components/Footer"
 import PrivateRoute from "./components/PrivateRoute"
 import AdminPrivateRoute from "./components/AdminPrivateRoute"
@@ -34,6 +35,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { updateSuccess, signOutSuccess } from './redux/user/userSlice';
 
 function App() {
+  useLayoutEffect(() => { document.documentElement.removeAttribute('data-starting'); }, []);
   const dispatch = useDispatch();
   const id = useSelector(state => state.user.currentUser?._id);
   useEffect(() => {
@@ -60,6 +62,7 @@ function App() {
     <BrowserRouter>
       <ScrollTop />
     <Header />
+    <Trending />
     <Suspense fallback={<main id="main-content" tabIndex={-1} className="utility-page"><Loading label="Loading page" /></main>}>
     <Routes>
       <Route path="/" element={<Home />} />

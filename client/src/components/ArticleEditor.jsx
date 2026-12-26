@@ -306,11 +306,11 @@ export default function ArticleEditor({ id, source }) {
         <small className="break-all">/posts/{draft.customSlug || 'generated-from-headline'} - fixed after first save</small>
       </label>}
       <label>Summary<textarea rows={2} maxLength={400} value={draft.description || ''} onChange={e=>change('description',e.target.value)} /></label>
-      {['review','guide','tutorial'].includes(draft.format) && <label>Subject (optional)
+      <label>Subject (optional)
         <input name="subject" maxLength={100} placeholder="The game, product or tool this is about"
           value={draft.subject || ''} onChange={event=>change('subject',event.target.value)}/>
-        <small>Posts with the same subject link to each other.</small>
-      </label>}
+        <small>Posts with the same subject share a page, and the subject appears in the menus at the top of the site.</small>
+      </label>
       {['guide','tutorial'].includes(draft.format) && <label>Checked against (optional)
         <input name="checked" maxLength={160} placeholder="patch 1.2 on 20 December 2026"
           value={draft.checked || ''} onChange={event=>change('checked',event.target.value)}/>

@@ -14,7 +14,7 @@ export function articleMetadata(post, fallbackDescription) {
 export function articleSchema(post, url, byline, site) {
   const { published, modified } = articleMetadata(post);
   const author = { '@type':byline ? 'Person' : 'Organization', name:byline || site };
-  const article = { '@context':'https://schema.org', '@type':'BlogPosting', headline:post.title, author,
+  const article = { '@context':'https://schema.org', '@type':post.format === 'news' ? 'NewsArticle' : 'BlogPosting', headline:post.title, author,
     datePublished:published, dateModified:modified, image:post.image, mainEntityOfPage:url };
   const type = reviewKindType(post.review?.kind);
   if (post.format !== 'review' || !hasScore(post.review) || !post.subject || !type) return article;
