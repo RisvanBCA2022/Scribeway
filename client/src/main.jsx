@@ -24,5 +24,5 @@ if ('PerformanceObserver' in window) {
       performance.mark('scribeway:' + name, { detail: { value, rating } });
     };
     for (const observe of [onCLS, onINP, onLCP]) observe(record, { reportAllChanges: true });
-  });
+  }).catch(() => {});
 }

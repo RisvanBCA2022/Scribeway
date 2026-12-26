@@ -1,15 +1,15 @@
-import { lazy, Suspense, useEffect, useLayoutEffect } from "react"
+import { Suspense, useEffect, useLayoutEffect } from "react"
 import { BrowserRouter,Routes,Route,Navigate } from "react-router-dom"
 import Home from "./pages/Home"
 import About from "./pages/About"
 import HowWeScore from "./pages/HowWeScore"
 import Policy from './pages/Policy'
 import Subject from './pages/Subject'
-const Signin = lazy(() => import("./pages/Signin"))
-const PasswordRecovery = lazy(() => import('./pages/PasswordRecovery'))
-const Signup = lazy(() => import("./pages/Signup"))
-const Dashboard = lazy(() => import("./pages/Dashboard"))
-const Settings = lazy(() => import('./pages/Settings'))
+const Signin = lazyPage(() => import("./pages/Signin"))
+const PasswordRecovery = lazyPage(() => import('./pages/PasswordRecovery'))
+const Signup = lazyPage(() => import("./pages/Signup"))
+const Dashboard = lazyPage(() => import("./pages/Dashboard"))
+const Settings = lazyPage(() => import('./pages/Settings'))
 import Header from "./components/Navbar"
 import SiteProvider from './components/SiteProvider'
 import PreferencesProvider from './components/PreferencesProvider'
@@ -18,8 +18,8 @@ import Trending from './components/Trending'
 import Footer from "./components/Footer"
 import PrivateRoute from "./components/PrivateRoute"
 import AdminPrivateRoute from "./components/AdminPrivateRoute"
-const CreatePost = lazy(() => import("./pages/CreatePost"))
-const UpdatePost = lazy(() => import("./pages/UpdatePost"))
+const CreatePost = lazyPage(() => import("./pages/CreatePost"))
+const UpdatePost = lazyPage(() => import("./pages/UpdatePost"))
 import PostPage from "./pages/PostPage"
 import ScrollTop from "./components/Scrolltotop"
 import Search from "./pages/Search"
@@ -27,6 +27,8 @@ import Listing from "./pages/Listing"
 import { formats } from "./lib/formats"
 import { formatPath } from "./lib/listings"
 import Loading from './components/Loading'
+import PageBoundary from './components/PageBoundary'
+import { lazyPage } from './lib/lazyPage'
 import ErrorPage from "./components/ErrorPage"
 import RouteBlock from "./components/RouteBlock"
 
@@ -63,6 +65,7 @@ function App() {
       <ScrollTop />
     <Header />
     <Trending />
+    <PageBoundary>
     <Suspense fallback={<main id="main-content" tabIndex={-1} className="utility-page"><Loading label="Loading page" /></main>}>
     <Routes>
       <Route path="/" element={<Home />} />
@@ -95,6 +98,7 @@ function App() {
       <Route path="*" element={<ErrorPage />} />
     </Routes>
     </Suspense>
+    </PageBoundary>
     <Footer />
     </BrowserRouter>
     <Toaster toastOptions={{ style: { background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--rule)" } }} />

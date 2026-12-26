@@ -433,6 +433,43 @@ try {
   await request('/api/post/deletepost/'+guide._id+'/'+author.user.id,author,'DELETE');
   assert.deepEqual((await request(ticks,reader)).done,[]);
   console.log('Passed review markup, spoiler-free excerpts, concurrent ticks and progress privacy.');
+  // A tab opened before a release asks for a page file that the release removed.
+  let missing = 1, pageRequests = 0;
+  const released = createServer((req,res)=>{
+    if (/\/assets\/Signin-[^/]*\.js/.test(req.url)) {
+      pageRequests++;
+      if (missing-- > 0) { res.writeHead(404).end(); return; }
+    }
+    app(req,res);
+  });
+  await new Promise(resolve=>released.listen(0,'127.0.0.1',resolve));
+  try {
+    await withChrome(async ({call,evaluate,waitFor})=>{
+      const at = 'http://127.0.0.1:' + released.address().port;
+      await call('Network.setCacheDisabled',{cacheDisabled:true});
+      const open = async ()=>{
+        await call('Page.navigate',{url:at+'/about'});
+        await waitFor("location.pathname==='/about' && !!document.querySelector('.mast-sign-in')");
+        await evaluate("window.oldTab=true; document.querySelector('.mast-sign-in').click()");
+      };
+      await open();
+      await waitFor("location.pathname==='/sign-in' && !!document.querySelector('input[type=password]')");
+      assert.equal(await evaluate('window.oldTab===undefined'),true);
+      assert.equal(pageRequests,2);
+      missing = Infinity; pageRequests = 0;
+      await open();
+      await waitFor("!!document.querySelector('.utility-page [role=alert]') && !!document.querySelector('.mast-sign-in')");
+      assert.equal(pageRequests,2,'One automatic reload, never a loop');
+      await evaluate("document.querySelector('header a[href=\"/\"]').click()");
+      await waitFor("location.pathname==='/' && !document.querySelector('[role=alert]')");
+      await evaluate('history.back()');
+      await waitFor("location.pathname==='/sign-in' && !!document.querySelector('.utility-page [role=alert]')");
+      missing = 0;
+      await evaluate("document.querySelector('.utility-page button').click()");
+      await waitFor("!!document.querySelector('input[type=password]')");
+    });
+  } finally { await new Promise(resolve=>released.close(resolve)); }
+  console.log('Passed recovery of old tabs after a release and the message when a page cannot load.');
   await request('/api/post/sections');
   await withChrome(async ({call,evaluate,waitFor})=>{
     async function fill(selector,value) {
