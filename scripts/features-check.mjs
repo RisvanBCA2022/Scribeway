@@ -739,6 +739,7 @@ try {
       await waitFor("!!document.querySelector('[aria-label=\"Account menu\"]')");
       await evaluate("(()=>{const menu=document.querySelector('[aria-label=\"Account menu\"]');menu.focus();menu.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))})()");
       await waitFor("document.querySelectorAll('[role=menuitem]').length>3");
+      assert.equal(await evaluate("getComputedStyle(document.body).overflow"),'visible','Opening the menu must not hide the scroll bar');
     };
     const inMenu = text=>"[...document.querySelectorAll('[role=menuitem]')].find(item=>item.textContent==="+JSON.stringify(text)+")";
     const footerLink = "document.querySelector('footer a[href=\"/dashboard?tab=write\"]')";
