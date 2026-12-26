@@ -889,6 +889,22 @@ try {
       cloud.closeAllConnections(); cloud.close();
       await request('/api/site',boss,'PUT',site);
     }
+    // The header stays in view and looks the same on phones for everyone.
+    const bars = [];
+    for (const [actor,path] of [[null,'/posts/road'],[guest,'/posts/road'],[guest,'/dashboard?tab=profile'],[boss,'/about']]) {
+      if (actor) await become(actor,path);
+      else { await call('Network.clearBrowserCookies'); await evaluate('localStorage.clear()'); await call('Page.navigate',{url:origin+path}); await waitFor("!!document.querySelector('.mast-sign-in')"); }
+      await call('Emulation.setDeviceMetricsOverride',{width:320,height:500,deviceScaleFactor:1,mobile:false});
+      await waitFor("innerWidth===320 && document.querySelector('.publication-mast').offsetHeight===66 && !!document.querySelector('main') && !document.querySelector('.loading')");
+      await evaluate('scrollTo(0,200)');
+      await waitFor("document.documentElement.scrollHeight<700 || scrollY>100");
+      bars.push(await evaluate("(()=>{const bar=document.querySelector('.publication-mast').getBoundingClientRect(),name=document.querySelector('.publication-mast .publication-brand');return [bar.top,bar.height,getComputedStyle(name).fontSize,name.scrollWidth<=name.clientWidth,document.documentElement.scrollWidth<=innerWidth].join()})()"));
+      await evaluate("document.querySelector('.mast-menu').click()");
+      await waitFor("document.querySelector('#publication-nav').offsetHeight>0 && document.querySelector('.publication-mast').offsetHeight===66 && document.querySelector('#publication-nav').textContent.includes('Reading settings')");
+      await evaluate("document.querySelector('main').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");
+      await waitFor("document.querySelector('#publication-nav').offsetHeight===0");
+    }
+    assert.deepEqual(bars,Array(4).fill('0,66,18px,true,true'));
     // Interests, a subject page, a comment report and a policy page on screen.
     const lamp = await request('/api/post/create',author,'POST',{title:'Lamp review',customSlug:'lamp-review',content:'<p>x</p>',category:'lighting',subject:'Storm Lamp',format:'review',review:{kind:'product',score:9,verdict:'Bright'},status:'published'},201);
     const care = await request('/api/post/create',author,'POST',{title:'Lamp care',content:'<p>x</p>',category:'lighting',subject:'storm lamp',format:'guide',status:'published'},201);

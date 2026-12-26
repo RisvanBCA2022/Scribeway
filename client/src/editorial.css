@@ -24,14 +24,18 @@ h1, h2, h3 { font-family: var(--head); font-weight: 800; letter-spacing: -.03em;
 .format-art { display: block; width: 100%; height: 100%; }
 
 /* Header */
-.publication-mast { border-bottom: 2px solid var(--ink); background: var(--surface); }
-.mast-top { min-height: 72px; display: flex; align-items: center; gap: 8px 32px; }
+/* The header stays in view. Its height never depends on the page or on who is signed in. */
+:root { --mast-height: 74px; scroll-padding-top: calc(var(--mast-height) + 12px); }
+.publication-mast { position: sticky; top: 0; z-index: 40; height: var(--mast-height); border-bottom: 2px solid var(--ink); background: var(--surface); }
+.mast-top { height: 100%; display: flex; align-items: center; gap: 8px 32px; }
 .publication-brand { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font: 800 28px/1.1 var(--head); letter-spacing: -.04em; width: fit-content; }
-.publication-mast nav { display: flex; flex: 1; flex-wrap: wrap; gap: 0 24px; min-width: 0; }
+.publication-mast .publication-brand { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; line-height: 44px; text-overflow: ellipsis; white-space: nowrap; }
+.publication-mast nav { display: flex; flex: 1 0 auto; gap: 0 24px; }
+.publication-mast nav .menu-only { display: none; }
 .publication-mast nav a { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 16px; font-weight: 600; text-underline-offset: .35em; text-decoration-thickness: 3px; }
 .publication-mast nav a[aria-current] { font-weight: 800; text-decoration: underline; }
 .publication-mast nav a:hover { text-decoration: underline; }
-.mast-actions { display: flex; align-items: center; gap: 4px; white-space: nowrap; margin-inline-start: auto; }
+.mast-actions { display: flex; flex: none; align-items: center; gap: 4px; white-space: nowrap; margin-inline-start: auto; }
 .mast-actions button[aria-label="Account menu"] { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
 .mast-sign-in, .icon-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .icon-action { min-width: 44px; }
@@ -190,7 +194,7 @@ main:has(> .loading:only-child) { min-height: 100vh; }
   [data-side="review"] .review-panel { grid-area: 1 / 2; }
   [data-side="review"] .review-facts { grid-area: 2 / 2; align-self: start; margin-top: 24px; }
   [data-side="guide"] .reader-columns { grid-template-columns: 280px minmax(0, var(--reading-width)); }
-  [data-side="guide"] .article-outline { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); margin-top: 32px; overflow: auto; }
+  [data-side="guide"] .article-outline { position: sticky; top: calc(var(--mast-height) + 16px); align-self: start; max-height: calc(100vh - var(--mast-height) - 32px); margin-top: 32px; overflow: auto; }
   [data-side="guide"] .article-outline a { text-decoration: none; }
   [data-side="guide"] .article-outline a:hover { text-decoration: underline; }
   [data-side="guide"] .reader-text { grid-column: 2; }
@@ -362,7 +366,7 @@ main:has(> .loading:only-child) { min-height: 100vh; }
 .editor-writing .quill { min-width: 0; }
 .editor-writing .ql-container, .editor-writing .ql-editor { height: auto; }
 .editor-writing .ql-editor { min-height: 320px; font: 400 var(--read-size)/1.7 var(--sans); overflow-wrap: anywhere; }
-.editor-writing .ql-toolbar { position: sticky; top: 0; z-index: 3; background: var(--soft-surface); }
+.editor-writing .ql-toolbar { position: sticky; top: var(--mast-height); z-index: 3; background: var(--soft-surface); }
 .editor-writing .ql-editor img { cursor: pointer; }
 .editor-writing .ql-editor p > img { display: block; margin-inline: auto; }
 .editor-writing .ql-editor .box-gallery { padding: 8px; border: 1px dashed var(--control-border); }
@@ -422,8 +426,9 @@ main:has(> .loading:only-child) { min-height: 100vh; }
 .media-selection :is(label, p) { flex-basis: 100%; }
 
 @media (max-width: 960px) {
-  .mast-top { flex-wrap: wrap; min-height: 64px; }
-  .publication-mast nav { display: none; order: 3; flex-basis: 100%; padding-bottom: 12px; }
+  :root { --mast-height: 66px; }
+  /* The menu opens over the page, so the header keeps its height. */
+  .publication-mast nav { display: none; position: absolute; top: 100%; inset-inline: 0; max-height: calc(100dvh - var(--mast-height)); padding: 8px var(--gutter) 16px; overflow-y: auto; border-bottom: 2px solid var(--ink); background: var(--surface); }
   .publication-mast nav[data-open="true"] { display: grid; }
   .mast-actions .mast-menu { display: inline-flex; }
   .home-lists, .settings-grid, .editor-grid, .workspace { grid-template-columns: minmax(0, 1fr); }
@@ -446,22 +451,15 @@ main:has(> .loading:only-child) { min-height: 100vh; }
   .latest-list time { grid-column: 1 / -1; text-align: start; }
 }
 @media (max-width: 520px) {
-  .mast-top { gap: 4px 8px; }
-  .publication-brand { font-size: 24px; }
+  .mast-top { gap: 8px; }
+  .publication-brand { font-size: 22px; }
   .mast-actions { gap: 0; }
-  .mast-actions .mast-write { display: none; }
+  .mast-actions :is(.mast-write, .type-action) { display: none; }
+  .publication-mast nav .menu-only { display: flex; }
+  .publication-mast nav .menu-only:first-of-type { border-top: 1px solid var(--rule); }
   .mast-sign-in { padding-inline: 8px; }
   .results-grid, .reports, .reader-page .results-grid { grid-template-columns: minmax(0, 1fr); }
   .search-tools label:first-child { flex-basis: 100%; }
-}
-/* The account menu also holds reading settings, so the narrowest phones keep one row. */
-@media (max-width: 400px) {
-  .mast-actions:has(.notice-bell) .type-action { display: none; }
-  .publication-mast:has(.notice-bell) .publication-brand { font-size: 20px; }
-}
-@media (max-width: 340px) {
-  .publication-mast:has(.notice-bell) .publication-brand { font-size: 17px; }
-  .publication-mast:has(.notice-bell) .mast-top { column-gap: 4px; }
 }
 /* Reports, policies, interests and subjects */
 .comment-reports { margin-bottom: 40px; }
@@ -470,7 +468,7 @@ main:has(> .loading:only-child) { min-height: 100vh; }
 .policy-pages > div { display: grid; justify-items: start; gap: 8px; }
 .policy-pages > div > label { width: 100%; }
 .report-reasons { display: grid; gap: 4px; font-size: 16px; }
-.interest-picker { margin-top: 48px; padding-top: 32px; border-top: 2px solid var(--ink); scroll-margin-top: 16px; }
+.interest-picker { margin-top: 48px; padding-top: 32px; border-top: 2px solid var(--ink); }
 .interest-picker .choice-group { margin-top: 24px; }
 .for-you { margin-top: 48px; }
 .interest-button { margin-inline-start: auto; }
@@ -527,6 +525,11 @@ main:has(> .loading:only-child) { min-height: 100vh; }
 }
 @keyframes fill-bar { from { width: 0; } }
 @keyframes page-in { from { opacity: .3; } }
+/* Room for the name beside every button, whether or not someone is signed in. */
+@media (max-width: 350px) {
+  .publication-brand { font-size: 18px; }
+  .mast-top { gap: 4px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
