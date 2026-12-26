@@ -528,7 +528,7 @@ main:has(> .loading:only-child) { min-height: 100vh; }
 /* Room for the name beside every button, whether or not someone is signed in. */
 @media (max-width: 350px) {
   .publication-brand { font-size: 18px; }
-  .mast-top { gap: 4px; }
+  .mast-top { width: calc(100% - 12px); gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
